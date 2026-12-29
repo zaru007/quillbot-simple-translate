@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 120" width="600" height="120">
+  <rect width="600" height="120" rx="10" fill="#0f172a" stroke="#334155"/>
+  <text x="16" y="24" fill="#e2e8f0" font-family="system-ui, Arial, sans-serif" font-size="12" font-weight="700">WHERE TO PASTE YOUR KEYS IN THIS EXTENSION</text>
+  <rect x="16" y="36" width="165" height="70" rx="7" fill="#1e293b" stroke="#475569"/>
+  <text x="26" y="54" fill="#94a3b8" font-family="system-ui, Arial, sans-serif" font-size="10" font-weight="700">1. Click Extension Icon</text>
+  <rect x="26" y="64" width="24" height="24" rx="5" fill="#2563eb"/>
+  <rect x="38" y="64" width="12" height="24" rx="3" fill="#10b981"/>
+  <text x="32" y="80" fill="#fff" font-family="system-ui, Arial, sans-serif" font-size="10" font-weight="800">T</text>
+  <text x="40" y="80" fill="#fff" font-family="system-ui, Arial, sans-serif" font-size="9" font-weight="800">Q</text>
+  <text x="58" y="80" fill="#cbd5e1" font-family="system-ui, Arial, sans-serif" font-size="10">→ Settings</text>
+  <text x="190" y="76" fill="#64748b" font-family="system-ui, Arial, sans-serif" font-size="16" font-weight="700">→</text>
+  <rect x="210" y="36" width="190" height="70" rx="7" fill="#1e293b" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="220" y="54" fill="#60a5fa" font-family="system-ui, Arial, sans-serif" font-size="10" font-weight="700">2. Paste in "Multi-API Keys"</text>
+  <rect x="220" y="62" width="170" height="17" rx="4" fill="#0f172a" stroke="#475569"/>
+  <text x="226" y="74" fill="#94a3b8" font-family="monospace" font-size="9">Groq: gsk_••••••••••••</text>
+  <rect x="220" y="83" width="170" height="17" rx="4" fill="#0f172a" stroke="#475569"/>
+  <text x="226" y="95" fill="#94a3b8" font-family="monospace" font-size="9">Gemini: AIza••••••••••</text>
+  <text x="408" y="76" fill="#64748b" font-family="system-ui, Arial, sans-serif" font-size="16" font-weight="700">→</text>
+  <rect x="428" y="36" width="156" height="70" rx="7" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+  <text x="438" y="54" fill="#34d399" font-family="system-ui, Arial, sans-serif" font-size="10" font-weight="700">3. Auto-Saved &amp; Test!</text>
+  <rect x="438" y="64" width="134" height="22" rx="5" fill="#10b981"/>
+  <text x="505" y="79" fill="#ffffff" font-family="system-ui, Arial, sans-serif" font-size="10" font-weight="700" text-anchor="middle">Test Active APIs ✓</text>
+  <text x="438" y="99" fill="#94a3b8" font-family="system-ui, Arial, sans-serif" font-size="9">Auto-switches on 429 limit</text>
+</svg>

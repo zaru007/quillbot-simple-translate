@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>QuillBot Pro + Simple Translate</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { width: 380px; margin: 0; background: #f8fafc; color: #0f172a; font-size: 13px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #fff; border-bottom: 1px solid #e2e8f0; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; }
+    .brand img { width: 24px; height: 24px; border-radius: 6px; }
+    .gear-btn { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px 8px; font-size: 12px; cursor: pointer; font-weight: 600; }
+    .gear-btn:hover { background: #e2e8f0; }
+    .split-tabs { display: flex; padding: 8px 12px 0; gap: 6px; background: #fff; border-bottom: 1px solid #e2e8f0; }
+    .split-tab { flex: 1; padding: 8px; border: none; background: transparent; cursor: pointer; font-weight: 700; font-size: 13px; border-bottom: 3px solid transparent; color: #64748b; }
+    .split-tab.active-t { color: #2563eb; border-bottom-color: #2563eb; }
+    .split-tab.active-q { color: #10b981; border-bottom-color: #10b981; }
+    .pane { padding: 12px; display: none; }
+    .pane.active { display: block; }
+    textarea { width: 100%; height: 80px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; resize: vertical; font-family: inherit; font-size: 13px; background: #fff; }
+    .row { display: flex; gap: 6px; margin: 8px 0; align-items: center; }
+    select { flex: 1; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; font-size: 12px; }
+    .btn { width: 100%; padding: 8px; border: none; border-radius: 8px; color: #fff; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .btn-blue { background: #2563eb; } .btn-blue:hover { background: #1d4ed8; }
+    .btn-green { background: #10b981; } .btn-green:hover { background: #059669; }
+    .out-box { margin-top: 8px; padding: 8px 10px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; min-height: 40px; white-space: pre-wrap; line-height: 1.45; display: none; }
+    .out-box img { width: 100%; border-radius: 6px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><img src="icons/icon48.png" alt="Logo" /><span>Translate + QuillBot Pro</span></div>
+    <button class="gear-btn" id="openOptions">⚙ Settings</button>
+  </div>
+  <div class="split-tabs">
+    <button class="split-tab active-t" id="tabTranslate">Left: Simple Translate</button>
+    <button class="split-tab" id="tabQuill">Right: QuillBot Pro</button>
+  </div>
+  <div class="pane active" id="paneTranslate">
+    <textarea id="tInput" placeholder="Type or paste text to translate..."></textarea>
+    <div class="row">
+      <select id="tEngine"><option value="google">Google Translate</option><option value="deepl">DeepL API</option><option value="ai">Multi-AI Auto-Switch</option><option value="ollama">Local Ollama (Offline)</option></select>
+      <select id="tLang"></select>
+    </div>
+    <button class="btn btn-blue" id="tRunBtn">Translate Now</button>
+    <div class="out-box" id="tOut"></div>
+  </div>
+  <div class="pane" id="paneQuill">
+    <textarea id="qInput" placeholder="Paste text to check grammar, paraphrase, humanize, detect AI, or describe an image..."></textarea>
+    <div class="row">
+      <select id="qAction">
+        <option value="GRAMMAR">Grammar Checker (Free)</option><option value="PARAPHRASE">Paraphrase</option>
+        <option value="HUMANIZE">Humanize AI</option><option value="DETECT">AI Detector</option>
+        <option value="SUMMARIZE">Summarize</option><option value="CREATE_IMAGE">Create Image</option>
+      </select>
+      <select id="qMode" style="display:none;">
+        <option value="Standard">Standard</option><option value="Fluency">Fluency</option>
+        <option value="Formal">Formal</option><option value="Academic">Academic</option>
+        <option value="Simple">Simple</option><option value="Creative">Creative</option>
+        <option value="Expand">Expand</option><option value="Shorten">Shorten</option>
+      </select>
+    </div>
+    <button class="btn btn-green" id="qRunBtn">Run QuillBot Pro</button>
+    <div class="out-box" id="qOut"></div>
+  </div>
+  <script src="shared.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

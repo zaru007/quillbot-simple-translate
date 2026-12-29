@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>QuillBot Pro + Simple Translate 3.6 Settings &amp; API Guide</title>
+  <style>
+    :root {
+      --bg: #ffffff; --sub-bg: #f8fafc; --text: #0f172a; --sub-text: #64748b;
+      --line: #e2e8f0; --highlight: #2563eb; --highlight-bg: #eff6ff; --green: #10b981;
+    }
+    @media (prefers-color-scheme: dark) {
+      body.system-theme {
+        --bg: #0f172a; --sub-bg: #1e293b; --text: #f1f5f9; --sub-text: #94a3b8;
+        --line: #334155; --highlight: #60a5fa; --highlight-bg: rgba(59, 130, 246, 0.16);
+      }
+    }
+    body.dark-theme {
+      --bg: #0f172a; --sub-bg: #1e293b; --text: #f1f5f9; --sub-text: #94a3b8;
+      --line: #334155; --highlight: #60a5fa; --highlight-bg: rgba(59, 130, 246, 0.16);
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+    .layout { display: flex; max-width: 1020px; margin: 24px auto; gap: 32px; padding: 0 20px; }
+    .sidebar { width: 225px; flex-shrink: 0; position: sticky; top: 24px; height: fit-content; }
+    .logo-box { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+    .logo-box img { width: 42px; height: 42px; border-radius: 10px; }
+    .logo-title { font-weight: 800; font-size: 15px; }
+    .logo-sub { font-size: 12px; color: var(--sub-text); }
+    .nav-item {
+      display: block; padding: 8px 12px; border-radius: 8px; text-decoration: none;
+      color: var(--sub-text); font-weight: 600; margin-bottom: 4px;
+      border-left: 3px solid transparent; transition: all 0.15s ease;
+    }
+    .nav-item:hover { background: var(--sub-bg); color: var(--highlight); }
+    .nav-item.active { background: var(--highlight-bg); color: var(--highlight); border-left-color: var(--highlight); font-weight: 700; }
+
+    .content { flex: 1; padding-bottom: 80px; }
+    h1 { font-weight: 300; font-size: 28px; margin: 0 0 8px; color: var(--sub-text); }
+    h2 { font-size: 16px; color: var(--highlight); margin: 28px 0 12px; border-bottom: 1px solid var(--line); padding-bottom: 6px; scroll-margin-top: 20px; }
+    .opt-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); gap: 14px; flex-wrap: wrap; }
+    .opt-row:not(.opt-col) > div:first-child { flex: 1 1 220px; min-width: 0; }
+    .opt-row > input[type="checkbox"] { flex: 0 0 auto; margin: 0 0 0 auto; width: 16px; height: 16px; cursor: pointer; }
+    .opt-row-check, .opt-row:has(> input[type="checkbox"]) { flex-wrap: nowrap; align-items: center; }
+    .opt-row-check > div:first-child, .opt-row:has(> input[type="checkbox"]) > div:first-child { flex: 1 1 0; min-width: 0; padding-right: 12px; }
+    .opt-col { flex-direction: column; align-items: stretch; }
+    .opt-col > div:first-child { flex: 0 0 auto; width: 100%; }
+    .opt-title { font-weight: 600; margin: 0; }
+    .opt-caption { font-size: 12px; color: var(--sub-text); margin: 2px 0 0; }
+    input[type="text"], input[type="password"], input[type="number"], select, textarea {
+      background: var(--sub-bg); color: var(--text); border: 1px solid var(--line);
+      border-radius: 6px; padding: 6px 10px; font-size: 13px;
+    }
+    input[type="text"], input[type="password"] { width: 240px; }
+    input[type="number"] { width: 90px; }
+    select { min-width: 210px; }
+    textarea { width: 100%; height: 70px; margin-top: 6px; }
+    .key-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .eye-btn {
+      background: var(--sub-bg); border: 1px solid var(--line); color: var(--text);
+      border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 12px;
+    }
+    .eye-btn:hover { border-color: var(--highlight); }
+    .link-pill {
+      display: inline-block; font-size: 11px; font-weight: 600; color: var(--highlight);
+      text-decoration: none; padding: 2px 7px; border-radius: 999px; background: var(--highlight-bg);
+    }
+    .link-pill:hover { text-decoration: underline; }
+    .tag-free { background: #d1fae5; color: #065f46; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px; margin-left: 6px; }
+    .tag-opt { background: var(--line); color: var(--sub-text); font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; margin-left: 6px; }
+
+    .radio-group { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 6px; }
+    .radio-card { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: var(--sub-bg); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+    .btn { padding: 7px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--sub-bg); color: var(--text); font-weight: 600; cursor: pointer; }
+    .btn:hover { border-color: var(--highlight); }
+    .btn-primary { background: var(--green); color: #fff; border-color: var(--green); }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .card {
+      background: var(--sub-bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-top: 10px;
+    }
+    .status-pill {
+      display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      background: var(--line); color: var(--text);
+    }
+    .status-ok { background: #d1fae5; color: #065f46; }
+    .status-warn { background: #fef3c7; color: #92400e; }
+    .status-err { background: #fee2e2; color: #991b1b; }
+    .test-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .guide-img { width: 100%; max-width: 620px; height: auto; border-radius: 8px; display: block; margin: 8px 0; border: 1px solid var(--line); }
+    .guide-card {
+      background: var(--sub-bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 12px;
+    }
+    .guide-card h3 { margin: 0 0 6px; font-size: 14.5px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .guide-steps { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--text); }
+    .guide-steps li { margin-bottom: 3px; }
+    .prog-wrap { width: 100%; height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; margin-top: 8px; display: none; }
+    .prog-bar { height: 100%; width: 0%; background: var(--green); transition: width 0.2s ease; }
+    code { background: var(--line); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+    .saved-toast { position: fixed; bottom: 20px; right: 20px; background: #10b981; color: #fff; padding: 8px 16px; border-radius: 8px; font-weight: 700; display: none; box-shadow: 0 6px 18px rgba(0,0,0,0.2); }
+  </style>
+</head>
+<body class="system-theme">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="logo-box">
+        <img src="icons/icon128.png" alt="Logo" />
+        <div>
+          <div class="logo-title">QuillBot + Translate</div>
+          <div class="logo-sub">Version 3.6.0 Pro • Final</div>
+        </div>
+      </div>
+      <a class="nav-item active" href="#apikeys" data-sec="apikeys">🔑 Multi-API Keys</a>
+      <a class="nav-item" href="#guide" data-sec="guide">📖 API Setup Guide</a>
+      <a class="nav-item" href="#general" data-sec="general">🌐 Translate Engine</a>
+      <a class="nav-item" href="#quillbot" data-sec="quillbot">✨ QuillBot &amp; Grammar</a>
+      <a class="nav-item" href="#webpage" data-sec="webpage">🖱 Web Page Behavior</a>
+      <a class="nav-item" href="#offline" data-sec="offline">⚡ Local / Offline AI</a>
+      <a class="nav-item" href="#style" data-sec="style">🎨 Panel Style</a>
+      <a class="nav-item" href="#backup" data-sec="backup">💾 Import / Export</a>
+    </aside>
+
+    <main class="content">
+      <h1>Settings &amp; API Setup</h1>
+
+      <!-- ================================================== -->
+      <!-- SECTION 1: MULTI-API KEYS (AUTO-SWITCH ON LIMIT)   -->
+      <!-- ================================================== -->
+      <h2 id="apikeys">🔑 Multi-API Keys (Auto-Switch When Limit Ends)</h2>
+      <div class="card" style="margin-top:0;margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <strong>Add 1 or more keys below (No keys are pre-filled — 100% private &amp; share-safe).</strong>
+            <div class="opt-caption">If one API hits its rate limit (429) or times out, the extension automatically switches to the next active key!</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <a class="btn" href="#guide" style="text-decoration:none;">📖 How to Get Free Keys</a>
+            <button class="btn btn-primary" id="testAllApisBtn">Test All Active APIs</button>
+          </div>
+        </div>
+        <div class="test-grid" id="apiTestResults"></div>
+      </div>
+
+      <div class="opt-row opt-row-check">
+        <div>
+          <p class="opt-title">Primary AI Priority Order</p>
+          <p class="opt-caption">Which API should be tried first before auto-switching to backups.</p>
+        </div>
+        <select id="aiPriority">
+          <option value="groq-first">Groq First (Fastest ~0.3s — Recommended)</option>
+          <option value="gemini-first">Google Gemini First (Best for Tamil)</option>
+          <option value="openrouter-first">OpenRouter First</option>
+          <option value="openai-first">OpenAI (ChatGPT) First</option>
+          <option value="claude-first">Anthropic (Claude) First</option>
+          <option value="custom-first">Custom OpenAI-Compatible First</option>
+        </select>
+      </div>
+
+      <!-- 1. GROQ -->
+      <div class="opt-row opt-row-check">
+        <div>
+          <p class="opt-title">1. Groq API Key <span class="tag-free">FREE • ~0.3s</span></p>
+          <p class="opt-caption">Ultra-fast Llama 3.3 70B. <a class="link-pill" href="https://console.groq.com/keys" target="_blank">Get Free Key ↗</a></p>
+        </div>
+        <div class="key-wrap">
+          <input type="password" id="groqApiKey" placeholder="gsk_..." autocomplete="off" />
+          <button class="eye-btn" data-toggle="groqApiKey" title="Show / Hide">👁</button>
+          <select id="groqModel" style="min-width:175px;">
+            <option value="llama-3.3-70b-versatile">Llama 3.3 70B (Best — Default)</option>
+            <option value="llama-3.1-8b-instant">Llama 3.1 8B (Instant)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 2. GOOGLE GEMINI -->
+      <div class="opt-row opt-row-check">
+        <div>
+          <p class="opt-title">2. Google Gemini API Key <span class="tag-free">FREE TIER</span></p>
+          <p class="opt-caption">Best for Tamil translation &amp; grammar. <a class="link-pill" href="https://aistudio.google.com/apikey" target="_blank">Get Free Key ↗</a></p>
+        </div>
+        <div class="key-wrap">
+          <input type="password" id="geminiApiKey" placeholder="AIzaSy..." autocomplete="off" />
+          <button class="eye-btn" data-toggle="geminiApiKey" title="Show / Hide">👁</button>
+          <select id="geminiModel" style="min-width:210px;">
+            <option value="gemini-flash-latest">Gemini Flash Latest (Auto-Best)</option>
+            <option value="gemini-flash-lite-latest">Gemini Flash-Lite Latest (Fast)</option>
+            <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
+            <option value="gemini-3.7-flash">Gemini 3.7 Flash</option>
+            <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
+            <option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
+            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite</option>
+            <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite</option>
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+            <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 3. OPENROUTER -->
+      <div class="opt-row opt-row-check">
+        <div>
+          <p class="opt-title">3. OpenRouter API Key <span class="tag-free">FREE ROUTER</span></p>
+          <p class="opt-caption">Auto-routes free models. <a class="link-pill" href="https://openrouter.ai/settings/keys" target="_blank">Get Free Key ↗</a></p>
+        </div>
+        <div class="key-wrap">
+          <input type="password" id="openrouterApiKey" placeholder="sk-or-v1-..." autocomplete="off" />
+          <button class="eye-btn" data-toggle="openrouterApiKey" title="Show / Hide">👁</button>
+          <select id="openrouterModel" style="min-width:175px;">
+            <option value="openrouter/free">OpenRouter Free Auto</option>
+            <option value="meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B (Free)</option>
+            <option value="openai/gpt-4o-mini">GPT-4o Mini (Paid)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 4. OPENAI (CHATGPT) -->
+      <div class="opt-row opt-row-check">
+        <div>
+          <p class="opt-title">4. OpenAI (ChatGPT) API Key <span class="tag-opt">OPTIONAL • 50 RPD</span></p>
+          <p class="opt-caption">Auto-falls back across gpt-5.4-mini / gpt-6-luna / gpt-5.5. Requires active API quota/credits. <a class="link-pill" href="https://platform.openai.com/api-keys" target="_blank">OpenAI Keys ↗</a></p>
+        </div>
+        <div class="key-wrap">
+          <input type="password" id="openaiApiKey" placeholder="sk-proj-..." autocomplete="off" />
+          <button class="eye-btn" data-toggle="openaiApiKey" title="Show / Hide">👁</button>
+          <select id="openaiModel" style="min-width:210px;">
+            <option value="gpt-5.4-mini">gpt-5.4-mini (10 RPM • 100K TPM • 50 RPD)</option>
+            <option value="gpt-6-luna">gpt-6-luna (10 RPM • 60K TPM • 50 RPD)</option>
+            <option value="gpt-5.5">gpt-5.5 (3 RPM • 10K TPM • 50 RPD)</option>
+            <option value="gpt-5.5-pro">gpt-5.5-pro (3 RPM • 10K TPM • 50 RPD)</option>
+            <option value="gpt-6.3-astra">gpt-6.3-astra (3 RPM • 10K TPM • 50 RPD)</option>
+            <option value="gpt-6.2-sol">gpt-6.2-sol (3 RPM • 10K TPM • 50 RPD)</option>
+            <option value="gpt-6.1-terra">gpt-6.1-terra (3 RPM • 10K TPM • 50 RPD)</option>
+            <option value="gpt-4o-mini">gpt-4o-mini (Legacy)</option>
+            <option value="gpt-4o">gpt-4o (Legacy)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 5. ANTHROPIC (CLAUDE) -->
+      <div class="opt-row opt-row-check">
+        <div>
+          <p class="opt-title">5. Anthropic (Claude) API Key <span class="tag-opt">OPTIONAL</span></p>
+          <p class="opt-caption">Requires Anthropic API credits. <a class="link-pill" href="https://console.anthropic.com/settings/keys" target="_blank">Claude Keys ↗</a></p>
+        </div>
+        <div class="key-wrap">
+          <input type="password" id="claudeApiKey" placeholder="sk-ant-..." autocomplete="off" />
+          <button class="eye-btn" data-toggle="claudeApiKey" title="Show / Hide">👁</button>
+          <select id="claudeModel" style="min-width:175px;">
+            <option value="claude-haiku-5-5">Claude Haiku 5.5 (Fast)</option>
+            <option value="claude-sonnet-5-6">Claude Sonnet 5.6</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ================================================== -->
+      <!-- SECTION 2: BUILT-IN VISUAL API SETUP GUIDE         -->
+      <!-- ================================================== -->
+      
+      <!-- 6. CUSTOM OPENAI-COMPATIBLE -->
+      <div class="opt-row opt-col">
+        <div>
+          <p class="opt-title">6. Custom OpenAI-Compatible Endpoint <span class="tag-opt">OPTIONAL</span></p>
+          <p class="opt-caption">Enter Base URL (e.g. <code>https://api.example.com/v1</code>), API Key, and Model name. No keys pre-filled.</p>
+        </div>
+        <div class="key-wrap">
+          <input type="text" id="customApiBaseUrl" placeholder="https://.../v1" autocomplete="off" style="width:210px;" />
+          <input type="password" id="customApiKey" placeholder="sk-..." autocomplete="off" style="width:180px;" />
+          <button class="eye-btn" data-toggle="customApiKey" title="Show / Hide">👁</button>
+          <input type="text" id="customApiModel" placeholder="free/deepseek-v4.1-flash-1214" autocomplete="off" style="width:185px;" />
+        <textarea id="customApiModels" placeholder="One model per line for auto-fallback (e.g. free/qwen4-35b-a3b)" style="height:66px;margin-top:8px;"></textarea>
+        </div>
+      </div>
+
+      <h2 id="guide">📖 Visual API Setup Guide (Step-by-Step)</h2>
+      <p class="opt-caption" style="margin-bottom:10px;">
+        Share-friendly guide! Follow these visual steps to get <strong>100% FREE</strong> API keys in 2 minutes. You do NOT need any API key for Google Translate or Free LanguageTool Auto-Scan — keys are only needed for fast Deep Grammar (Q), Paraphrase, Humanize AI, AI Detector, and Summarize.
+      </p>
+
+      <div class="guide-card">
+        <h3><span>⚡ How Smart Auto-Switch Works</span></h3>
+        <img class="guide-img" src="guides/flow-diagram.svg" alt="Smart Auto-Switch Flow Diagram" />
+        <img class="guide-img" src="guides/guide-paste.svg" alt="Where to paste API keys in Settings" />
+      </div>
+
+      <div class="guide-card">
+        <h3>
+          <span>1. Groq API Key (Fastest — 0.3s, 100% Free)</span>
+          <a class="link-pill" href="https://console.groq.com/keys" target="_blank">Open console.groq.com/keys ↗</a>
+        </h3>
+        <img class="guide-img" src="guides/guide-groq.svg" alt="Groq API Setup Visual Guide" />
+        <ol class="guide-steps">
+          <li>Open <strong>console.groq.com/keys</strong> and sign in with your Google or GitHub account (no credit card needed).</li>
+          <li>Click the orange <strong>+ Create API Key</strong> button, enter any name (e.g. <code>QuillBot</code>), and click <strong>Submit</strong>.</li>
+          <li>Copy the key starting with <code>gsk_...</code> and paste it into <strong>1. Groq API Key</strong> above.</li>
+        </ol>
+      </div>
+
+      <div class="guide-card">
+        <h3>
+          <span>2. Google Gemini API Key (Free Tier — Best for Tamil)</span>
+          <a class="link-pill" href="https://aistudio.google.com/apikey" target="_blank">Open aistudio.google.com/apikey ↗</a>
+        </h3>
+        <img class="guide-img" src="guides/guide-gemini.svg" alt="Google Gemini API Setup Visual Guide" />
+        <ol class="guide-steps">
+          <li>Open <strong>aistudio.google.com/apikey</strong> and sign in with your Google account.</li>
+          <li>Click <strong>+ Create API key</strong> (Free tier works immediately without billing).</li>
+          <li>Copy the key starting with <code>AIzaSy...</code> and paste it into <strong>2. Google Gemini API Key</strong> above.</li>
+        </ol>
+      </div>
+
+      <div class="guide-card">
+        <h3>
+          <span>3. OpenRouter API Key (Free Backup Auto-Router)</span>
+          <a class="link-pill" href="https://openrouter.ai/settings/keys" target="_blank">Open openrouter.ai/settings/keys ↗</a>
+        </h3>
+        <img class="guide-img" src="guides/guide-openrouter.svg" alt="OpenRouter API Setup Visual Guide" />
+        <ol class="guide-steps">
+          <li>Open <strong>openrouter.ai/settings/keys</strong> and sign in.</li>
+          <li>Click <strong>Create API Key</strong>, give it a name, leave credit limit empty, and click <strong>Create</strong>.</li>
+          <li>Copy the key starting with <code>sk-or-v1-...</code> and paste it into <strong>3. OpenRouter API Key</strong> above.</li>
+        </ol>
+      </div>
+
+      <div class="guide-card">
+        <h3><span>4. ChatGPT (OpenAI) &amp; Claude (Anthropic) — Optional Paid Backups</span></h3>
+        <ol class="guide-steps">
+          <li><strong>OpenAI (ChatGPT):</strong> Visit <a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com/api-keys</a> → Create new secret key (<code>sk-proj-...</code>) → Paste in box #4. <em>(Note: ChatGPT Plus web subscription is separate from API billing.)</em></li>
+          <li><strong>Anthropic (Claude):</strong> Visit <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com/settings/keys</a> → Create Key (<code>sk-ant-...</code>) → Paste in box #5.</li>
+          <li>After pasting your keys, click <strong>Test All Active APIs</strong> at the top — green <code>Working ✓</code> confirms everything is connected!</li>
+        </ol>
+      </div>
+
+      <!-- ================================================== -->
+      <!-- SECTION 3: GENERAL & TRANSLATION ENGINE            -->
+      <!-- ================================================== -->
+      <h2 id="general">🌐 Translate Engine &amp; Languages</h2>
+      <div class="opt-row opt-col">
+        <div>
+          <p class="opt-title">Translation Engine</p>
+          <p class="opt-caption">Google Translate works with 0 API keys and includes anti-429 fallback + local offline cache.</p>
+        </div>
+        <div class="radio-group">
+          <label class="radio-card">
+            <div><strong>Google Translate API (Anti-429)</strong><div class="opt-caption">Free, fast, cached locally, with automatic multi-endpoint fallback.</div></div>
+            <input type="radio" name="translationApi" value="google" />
+          </label>
+          <label class="radio-card">
+            <div><strong>DeepL API</strong><div class="opt-caption">Requires DeepL Free or Pro Authentication Key below.</div></div>
+            <input type="radio" name="translationApi" value="deepl" />
+          </label>
+          <label class="radio-card">
+            <div><strong>Multi-AI Auto-Switch (Groq / Gemini / OpenRouter / ChatGPT / Claude)</strong><div class="opt-caption">Natural, context-aware AI translation using your configured keys above.</div></div>
+            <input type="radio" name="translationApi" value="ai" />
+          </label>
+          <label class="radio-card">
+            <div><strong>Local Ollama (100% Offline)</strong><div class="opt-caption">Runs locally on your PC via Ollama.</div></div>
+            <input type="radio" name="translationApi" value="ollama" />
+          </label>
+        </div>
+      </div>
+
+      <div class="opt-row opt-row-check">
+        <div><p class="opt-title">DeepL API Auth Key</p><p class="opt-caption">Only needed if DeepL API is selected.</p></div>
+        <div class="key-wrap">
+          <input type="password" id="deeplApiKey" placeholder="xxxxxxxx-xxxx-xxxx-xxxx:fx" autocomplete="off" />
+          <button class="eye-btn" data-toggle="deeplApiKey" title="Show / Hide">👁</button>
+        </div>
+      </div>
+
+      <div class="opt-row opt-row-check">
+        <div><p class="opt-title">Target Language (Default)</p></div>
+        <select id="targetLang"></select>
+      </div>
+
+      <div class="opt-row opt-row-check">
+        <div><p class="opt-title">Second Target Language</p></div>
+        <select id="secondTargetLang"></select>
+      </div>
+
+      <div class="opt-row opt-row-check">
+        <div><p class="opt-title">Show translation candidates</p></div>
+        <input type="checkbox" id="ifShowCandidate" />
+      </div>
+
+      <!-- ================================================== -->
+      <!-- SECTION 4: QUILLBOT & SMART GRAMMAR                -->
+      <!-- ================================================== -->
+      <h2 id="quillbot">✨ QuillBot Pro &amp; Smart Grammar</h2>
+      <div class="opt-row opt-row-check">
+        <div><p class="opt-title">Grammar Checker Engine</p><p class="opt-caption">Default Hybrid runs Fast LanguageTool + Groq AI together for instant spelling &amp; grammar checks.</p></div>
+        <select id="grammarEngine">
+          <option value="hybrid">Hybrid Smart (Fast LanguageTool + Deep AI — Best)</option>
+          <option value="languagetool">Free LanguageTool Only (0 AI Credits)</option>
+          <option value="ai">Multi-AI Only (Deep AI Check)</option>
+          <option value="ollama">Local Ollama (100% Offline)</option>
+        </select>
+      </div>
+
+      <div class="opt-row">
+        <div><p class="opt-title">English Dialect</p><p class="opt-caption">en-GB accepts Indian/British spellings like "Defence", "colour".</p></div>
+        <select id="grammarLang">
+          <option value="en-GB">English (UK / India — en-GB)</option>
+          <option value="en-US">English (US — en-US)</option>
+        </select>
+      </div>
+
+      <div class="opt-row">
+        <div><p class="opt-title">Smart Proper-Noun Filter</p><p class="opt-caption">Skip capitalized place/person names mid-sentence (e.g., Datoi, Khel).</p></div>
+        <input type="checkbox" id="ignoreProperNouns" />
+      </div>
+
+      <div class="opt-row">
+        <div><p class="opt-title">Hide Browser Default Spellcheck Underline</p><p class="opt-caption">Removes duplicate browser red underlines when online.</p></div>
+        <input type="checkbox" id="hideBrowserSpellcheck" />
+      </div>
+
+      <div class="opt-row">
+        <div><p class="opt-title">Enable QuillBot Pro (Right Icon)</p></div>
+        <input type="checkbox" id="quillEnabled" />
+      </div>
+
+      <div class="opt-row">
+        <div><p class="opt-title">Real-time Auto Grammar Check &amp; Red Underlines</p></div>
+        <input type="checkbox" id="autoGrammarCheck" />
+      </div>
+
+      <div class="opt-row">
+        <div>
+          <p class="opt-title">Auto-Scan Free Only (Deep AI only when clicking Q)</p>
+          <p class="opt-caption">OFF (Default): Auto-scan runs LanguageTool + Deep AI immediately (catches "says", "forces", etc.). ON: Free LanguageTool only (0 AI credits).</p>
+        </div>
+        <input type="checkbox" id="autoScanFreeOnly" />
+      </div>
+
+      <!-- ================================================== -->
+      <!-- SECTION 5: WEB PAGE BEHAVIOR                       -->
+      <!-- ================================================== -->
+      <h2 id="webpage">🖱 Web Page Selection Behavior</h2>
+      <div class="opt-row">
+        <div><p class="opt-title">Behavior when selecting / double-clicking text</p></div>
+        <select id="whenSelectText">
+          <option value="showButton">Show T | Q dock button (Click T or Q to open)</option>
+          <option value="showPanel">Display translation panel immediately (Auto)</option>
+          <option value="dontShowButton">Don't display automatically</option>
+        </select>
+      </div>
+
+      <div class="opt-row">
+        <div><p class="opt-title">Automatically switch to second language</p></div>
+        <input type="checkbox" id="ifChangeSecondLangOnPage" />
+      </div>
+
+      <div class="opt-row">
+        <div><p class="opt-title">Translate only when modifier key pressed</p></div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="checkbox" id="ifOnlyTranslateWhenModifierKeyPressed" />
+          <select id="modifierKey" style="min-width:100px;">
+            <option value="shift">Shift</option><option value="ctrl">Ctrl</option>
+            <option value="alt">Alt</option><option value="cmd">Command</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="opt-row">
+        <div><p class="opt-title">Disable translation in text fields</p></div>
+        <input type="checkbox" id="isDisabledInTextFields" />
+      </div>
+
+      <div class="opt-row">
+        <div><p class="opt-title">Disable translation in &lt;code&gt; tags</p></div>
+        <input type="checkbox" id="isDisabledInCodeElement" />
+      </div>
+
+      <div class="opt-row opt-col">
+        <div><p class="opt-title">URL list to disable translation</p><p class="opt-caption">One URL per line. Supports * wildcards.</p></div>
+        <textarea id="disableUrlList" placeholder="https://example.com/*"></textarea>
+      </div>
+
+      <!-- ================================================== -->
+      <!-- SECTION 6: LOCAL / OFFLINE AI                      -->
+      <!-- ================================================== -->
+      <h2 id="offline">⚡ Local / Offline AI &amp; Cache</h2>
+      <div class="opt-row">
+        <div><p class="opt-title">Enable Offline Fallback (0 RAM Online)</p><p class="opt-caption">Activates ONLY when internet is offline. Uses Local Cache + Native Spellcheck.</p></div>
+        <input type="checkbox" id="enableOfflineFallback" />
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div>
+            <strong>Local Ollama Offline AI (Optional)</strong>
+            <div class="opt-caption">Status: <span class="status-pill" id="ollamaStatus">Not tested yet</span></div>
+          </div>
+          <button class="btn" id="testOllamaBtn">Test Ollama Connection</button>
+        </div>
+        <div class="opt-row" style="border-bottom:none;padding:8px 0 4px;">
+          <div><p class="opt-title" style="font-size:13px;">Use Ollama automatically when offline (OFF by default)</p></div>
+          <input type="checkbox" id="useOllamaOfflineFallback" />
+        </div>
+        <div class="opt-row" style="border-bottom:none;padding:4px 0;">
+          <div><p class="opt-title" style="font-size:13px;">Ollama Server URL</p></div>
+          <input type="text" id="ollamaUrl" placeholder="http://127.0.0.1:11434" />
+        </div>
+        <div class="opt-row" style="border-bottom:none;padding:4px 0;">
+          <div><p class="opt-title" style="font-size:13px;">Ollama Model</p></div>
+          <input type="text" id="ollamaModel" placeholder="qwen2.5:1.5b" />
+        </div>
+        <div class="opt-caption" id="ollamaMsg" style="margin-top:4px;"></div>
+        <hr style="border:none;border-top:1px solid var(--line);margin:12px 0;" />
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div>
+            <strong>Local Offline Translation Cache</strong>
+            <div class="opt-caption" id="cacheCountText">Checking saved offline translations...</div>
+          </div>
+          <button class="btn" id="clearCacheBtn">Clear Cache</button>
+        </div>
+      </div>
+
+      <!-- ================================================== -->
+      <!-- SECTION 7: STYLE & BACKUP                          -->
+      <!-- ================================================== -->
+      <h2 id="style">🎨 Panel Style</h2>
+      <div class="opt-row">
+        <div><p class="opt-title">Theme</p></div>
+        <select id="theme">
+          <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+        </select>
+      </div>
+      <div class="opt-row">
+        <div><p class="opt-title">Default Panel Width (px)</p></div>
+        <input type="number" id="panelWidth" min="260" max="900" />
+      </div>
+      <div class="opt-row">
+        <div><p class="opt-title">Default Panel Height (px)</p></div>
+        <input type="number" id="panelHeight" min="150" max="700" />
+      </div>
+      <div class="opt-row">
+        <div><p class="opt-title">Font Size (px)</p></div>
+        <input type="number" id="fontSize" min="10" max="24" />
+      </div>
+
+      <h2 id="backup">💾 Import / Export / Reset</h2>
+      <div class="opt-row">
+        <div><p class="opt-title">Manage Settings JSON</p><p class="opt-caption">Note: Export includes your saved keys — keep exported JSON private.</p></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" id="exportBtn">Export</button>
+          <label class="btn" style="display:inline-block;">Import<input type="file" id="importInput" accept=".json" style="display:none;" /></label>
+          <button class="btn" id="resetBtn">Reset</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="saved-toast" id="toast">Settings Saved!</div>
+
+  <script src="shared.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

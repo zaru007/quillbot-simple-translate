@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 115" width="640" height="115">
+  <rect width="640" height="115" rx="10" fill="#0f172a"/>
+  <text x="16" y="22" fill="#94a3b8" font-family="system-ui, Arial, sans-serif" font-size="11" font-weight="700">SMART AUTO-SWITCH FLOW (When one API hits limit 429 or times out, it switches automatically!)</text>
+  <rect x="16" y="38" width="102" height="58" rx="8" fill="#1e293b" stroke="#f97316" stroke-width="2"/>
+  <text x="67" y="58" fill="#fb923c" font-family="system-ui, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle">1. Groq</text>
+  <text x="67" y="74" fill="#cbd5e1" font-family="system-ui, Arial, sans-serif" font-size="10" text-anchor="middle">FREE • ~0.3s</text>
+  <text x="67" y="88" fill="#94a3b8" font-family="system-ui, Arial, sans-serif" font-size="9" text-anchor="middle">Auto Model</text>
+  <path d="M122 67 L138 67" stroke="#64748b" stroke-width="2"/>
+  <rect x="142" y="38" width="104" height="58" rx="8" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
+  <text x="194" y="58" fill="#60a5fa" font-family="system-ui, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle">2. Gemini</text>
+  <text x="194" y="74" fill="#cbd5e1" font-family="system-ui, Arial, sans-serif" font-size="10" text-anchor="middle">FREE • ~0.7s</text>
+  <text x="194" y="88" fill="#94a3b8" font-family="system-ui, Arial, sans-serif" font-size="9" text-anchor="middle">Best for Tamil</text>
+  <path d="M250 67 L266 67" stroke="#64748b" stroke-width="2"/>
+  <rect x="270" y="38" width="106" height="58" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="2"/>
+  <text x="323" y="58" fill="#34d399" font-family="system-ui, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle">3. OpenRouter</text>
+  <text x="323" y="74" fill="#cbd5e1" font-family="system-ui, Arial, sans-serif" font-size="10" text-anchor="middle">FREE / Paid</text>
+  <text x="323" y="88" fill="#94a3b8" font-family="system-ui, Arial, sans-serif" font-size="9" text-anchor="middle">Auto Free Router</text>
+  <path d="M380 67 L396 67" stroke="#64748b" stroke-width="2"/>
+  <rect x="400" y="38" width="102" height="58" rx="8" fill="#1e293b" stroke="#a855f7" stroke-width="2"/>
+  <text x="451" y="58" fill="#c084fc" font-family="system-ui, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle">4. ChatGPT</text>
+  <text x="451" y="74" fill="#cbd5e1" font-family="system-ui, Arial, sans-serif" font-size="10" text-anchor="middle">Optional Key</text>
+  <text x="451" y="88" fill="#94a3b8" font-family="system-ui, Arial, sans-serif" font-size="9" text-anchor="middle">GPT-4o-mini</text>
+  <path d="M506 67 L522 67" stroke="#64748b" stroke-width="2"/>
+  <rect x="526" y="38" width="98" height="58" rx="8" fill="#1e293b" stroke="#eab308" stroke-width="2"/>
+  <text x="575" y="58" fill="#facc15" font-family="system-ui, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle">5. Claude</text>
+  <text x="575" y="74" fill="#cbd5e1" font-family="system-ui, Arial, sans-serif" font-size="10" text-anchor="middle">Optional Key</text>
+  <text x="575" y="88" fill="#94a3b8" font-family="system-ui, Arial, sans-serif" font-size="9" text-anchor="middle">Claude Haiku</text>
+</svg>
