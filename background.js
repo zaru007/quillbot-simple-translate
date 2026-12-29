@@ -1312,6 +1312,98 @@ async function handleQuillAction(action, text, mode) {
   throw new Error("Unknown action");
 }
 
+function base64ToUint8Array(b64) {
+  const bin = atob(b64);
+  const len = bin.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function cleanWhisperArtifacts(text) {
+  const t = String(text || "").trim();
+  if (!t) return "";
+  const hallucinations = [
+    /^thank you\.?$/i,
+    /^thanks for watching\.?$/i,
+    /^subscribe\.?$/i,
+    /^you$/i,
+    /^\.+$/,
+    /^subtitles by/i,
+    /^amara\.org/i
+  ];
+  if (hallucinations.some(rx => rx.test(t))) return "";
+  return t;
+}
+
+async function handleVoiceTranscribe(audioBase64, mimeType, voiceLang) {
+  const settings = await getSettings();
+  const cleanMime = (mimeType || "audio/webm").split(";")[0].trim();
+  const ext = cleanMime.includes("mp4") ? "m4a" : (cleanMime.includes("ogg") ? "ogg" : "webm");
+  const isoLang = (voiceLang || settings.voiceLang || "ta-IN").split("-")[0].toLowerCase();
+
+  const groqKey = (settings.groqApiKey || "").trim();
+  const geminiKey = (settings.geminiApiKey || "").trim();
+
+  // 1. Groq Whisper Large v3 Turbo (FREE, ~0.3s, accurate for Tamil/Tanglish/English!)
+  if (groqKey) {
+    try {
+      const bytes = base64ToUint8Array(audioBase64);
+      const blob = new Blob([bytes], { type: cleanMime });
+      const form = new FormData();
+      form.append("file", blob, `speech.${ext}`);
+      form.append("model", "whisper-large-v3-turbo");
+      form.append("response_format", "json");
+      form.append("temperature", "0");
+      if (isoLang === "ta" || isoLang === "en") form.append("language", isoLang);
+
+      const res = await fetchTextWithTimeout("https://api.groq.com/openai/v1/audio/transcriptions", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${groqKey}` },
+        body: form
+      }, 10000);
+      if (res.ok) {
+        const data = JSON.parse(res.text);
+        return { text: cleanWhisperArtifacts(data.text), engine: "Groq Whisper" };
+      }
+    } catch (e) {
+      // Fall through to Gemini
+    }
+  }
+
+  // 2. Google Gemini Multimodal Audio fallback (FREE!)
+  if (geminiKey) {
+    const model = (settings.geminiModel || "gemini-flash-latest").trim();
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+    const langHint = isoLang === "ta"
+      ? "Transcribe the spoken Tamil (or Tanglish) audio accurately into Tamil script. If there is only silence or noise, return an empty string. Return ONLY the transcription."
+      : "Transcribe the spoken audio accurately. If there is only silence or noise, return an empty string. Return ONLY the transcription.";
+    const payload = {
+      contents: [{
+        role: "user",
+        parts: [
+          { text: langHint },
+          { inline_data: { mime_type: cleanMime, data: audioBase64 } }
+        ]
+      }],
+      generationConfig: { temperature: 0, maxOutputTokens: 300 }
+    };
+    const res = await fetchTextWithTimeout(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }, 12000);
+    if (res.ok) {
+      const data = JSON.parse(res.text);
+      const parts = data.candidates?.[0]?.content?.parts || [];
+      const txt = parts.filter(p => !p.thought && p.text).map(p => p.text).join("").trim();
+      return { text: cleanWhisperArtifacts(txt), engine: "Gemini Audio" };
+    }
+  }
+
+  throw new Error("Brave blocks Google Web Speech API. Add a free Groq or Gemini API key in Settings (⚙) for live voice typing!");
+}
+
 chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
   if (req.type === "GRAMMAR_FAST") {
     handleGrammarFast(req.text, Boolean(req.autoScanOnly))
@@ -1369,6 +1461,12 @@ chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
   }
   if (req.type === "TRANSLATE") {
     handleTranslate(req.text, req.targetLang, req.engine)
+      .then(data => sendResponse({ ok: true, data }))
+      .catch(err => sendResponse({ ok: false, error: err.message }));
+    return true;
+  }
+  if (req.type === "VOICE_TRANSCRIBE") {
+    handleVoiceTranscribe(req.audioBase64, req.mimeType, req.voiceLang)
       .then(data => sendResponse({ ok: true, data }))
       .catch(err => sendResponse({ ok: false, error: err.message }));
     return true;

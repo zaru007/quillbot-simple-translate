@@ -282,24 +282,10 @@ ${text}`;
     }
     .siri-waves { display: flex; align-items: center; gap: 3px; height: 22px; flex-shrink: 0; }
     .siri-waves span {
-      width: 3px; border-radius: 99px;
+      width: 3px; height: 3px; border-radius: 99px; opacity: 0.35;
       background: linear-gradient(to top, #38bdf8, #818cf8, #ec4899, #34d399);
-      animation: siriBarBounce 0.72s ease-in-out infinite;
-    }
-    .siri-waves span:nth-child(1)  { height: 6px;  animation-delay: 0.00s; }
-    .siri-waves span:nth-child(2)  { height: 13px; animation-delay: 0.08s; }
-    .siri-waves span:nth-child(3)  { height: 20px; animation-delay: 0.16s; }
-    .siri-waves span:nth-child(4)  { height: 15px; animation-delay: 0.24s; }
-    .siri-waves span:nth-child(5)  { height: 22px; animation-delay: 0.32s; }
-    .siri-waves span:nth-child(6)  { height: 12px; animation-delay: 0.40s; }
-    .siri-waves span:nth-child(7)  { height: 18px; animation-delay: 0.12s; }
-    .siri-waves span:nth-child(8)  { height: 10px; animation-delay: 0.28s; }
-    .siri-waves span:nth-child(9)  { height: 21px; animation-delay: 0.20s; }
-    .siri-waves span:nth-child(10) { height: 14px; animation-delay: 0.36s; }
-    .siri-waves span:nth-child(11) { height: 8px;  animation-delay: 0.44s; }
-    @keyframes siriBarBounce {
-      0%, 100% { transform: scaleY(0.35); opacity: 0.75; }
-      50%      { transform: scaleY(1.2); opacity: 1; }
+      transition: height 0.055s ease-out, opacity 0.08s ease;
+      will-change: height, opacity;
     }
     #siri-live-text {
       flex: 1; font-size: 12px; font-weight: 600; white-space: nowrap;
@@ -1366,15 +1352,38 @@ ${text}`;
   }, true);
 
   // =========================================================
-  // SIRI-STYLE FREE VOICE INPUT (🎤 | T | Q) — 0 AI TOKENS FOR STT
+  // REAL AUDIO-REACTIVE SIRI VOICE ENGINE (🎤 | T | Q)
+  // - Wave bars stay flat when silent, vibrate ONLY on real mic input
+  // - Live streams typed text directly into the active text box as you speak
+  // - 30-second silence auto-stop (keeps listening while you talk)
+  // - Auto-fallback to Groq Whisper / Gemini Audio on Brave Browser!
   // =========================================================
-  let voiceRecognition = null;
+  const siriWaveBars = Array.from(siriWaveBar.querySelectorAll(".siri-waves span"));
+  const SILENCE_AUTO_STOP_MS = 30000; // 30 seconds of silence before auto-stop
+  const WHISPER_PAUSE_FLUSH_MS = 1050; // Flush speech phrase after ~1s natural pause
+  const WHISPER_MAX_CHUNK_MS = 6500;   // Also flush every 6.5s during continuous talking
+
   let isVoiceListening = false;
-  let voiceFinalText = "";
-  let voiceInterimText = "";
-  let voiceSilenceTimer = null;
-  let voiceNoSpeechTimer = null;
+  let voiceMode = "webspeech"; // "webspeech" | "whisper"
+  let voiceRecognition = null;
   let voiceTargetEl = null;
+  let voiceSessionText = "";   // Total text live-inserted in this session
+  let voiceLastActivity = 0;
+
+  // Real Mic Visualizer (Web Audio API)
+  let micStream = null;
+  let audioCtx = null;
+  let analyserNode = null;
+  let waveRafId = null;
+
+  // Brave / Whisper Live Chunked Recorder
+  let activeRecorder = null;
+  let recorderChunks = [];
+  let recorderStartedAt = 0;
+  let speechDetectedInChunk = false;
+  let lastSpeechInChunkAt = 0;
+  let pendingWhisperCount = 0;
+  let whisperStopRequested = false;
 
   function clampDockInViewport() {
     requestAnimationFrame(() => {
@@ -1388,23 +1397,36 @@ ${text}`;
     });
   }
 
+  function resetWaveBarsFlat() {
+    for (let i = 0; i < siriWaveBars.length; i++) {
+      siriWaveBars[i].style.height = "3px";
+      siriWaveBars[i].style.opacity = "0.35";
+    }
+  }
+
   function setSiriListeningUI(active) {
     isVoiceListening = active;
     dock.classList.toggle("siri-listening", active);
     if (active) {
       dock.style.display = "flex";
+      resetWaveBarsFlat();
       const code = (settings.voiceLang || "ta-IN").startsWith("ta") ? "TA" : "EN";
-      siriLiveText.textContent = `Listening (${code})…`;
+      siriLiveText.textContent = `Speak (${code})…`;
       clampDockInViewport();
-    } else if (activeEditable && document.contains(activeEditable) && !dockUserMoved) {
-      positionDockForEditable(activeEditable);
+    } else {
+      resetWaveBarsFlat();
+      if (activeEditable && document.contains(activeEditable) && !dockUserMoved) {
+        positionDockForEditable(activeEditable);
+      }
     }
   }
 
   function insertVoiceTextIntoEditable(el, text) {
     const clean = String(text || "").trim();
     if (!clean) return false;
-    const target = (el && document.contains(el)) ? el : (activeEditable && document.contains(activeEditable) ? activeEditable : findVisibleEditable());
+    const target = (el && document.contains(el))
+      ? el
+      : (activeEditable && document.contains(activeEditable) ? activeEditable : findVisibleEditable());
     if (!target) {
       try { navigator.clipboard.writeText(clean); } catch {}
       return false;
@@ -1418,7 +1440,6 @@ ${text}`;
     try { target.focus(); } catch {}
 
     if (target.isContentEditable) {
-      // Move caret to end and use execCommand("insertText") so React/ChatGPT/Gemini/WhatsApp editors sync state!
       let inserted = false;
       try {
         const range = document.createRange();
@@ -1448,15 +1469,39 @@ ${text}`;
       try { target.setSelectionRange(caret, caret); } catch {}
     }
 
-    if (settings.quillEnabled && settings.autoGrammarCheck) {
-      scheduleAutoGrammar(target, false);
-    }
     return true;
   }
 
-  function runVoiceRewriteAndInsert(rawText, mode, targetEl, previewEl) {
-    if (mode === "DIRECT") {
-      insertVoiceTextIntoEditable(targetEl, rawText);
+  function replaceLastDictatedText(el, oldChunk, newChunk) {
+    const target = (el && document.contains(el))
+      ? el
+      : (activeEditable && document.contains(activeEditable) ? activeEditable : findVisibleEditable());
+    if (!target) return false;
+    const full = getEditableText(target);
+    const oldClean = String(oldChunk || "").trim();
+    const newClean = String(newChunk || "").trim();
+    if (!oldClean || !newClean) return false;
+
+    const idx = full.lastIndexOf(oldClean);
+    if (idx !== -1) {
+      const updated = full.slice(0, idx) + newClean + full.slice(idx + oldClean.length);
+      setEditableText(target, updated);
+      return true;
+    }
+    return insertVoiceTextIntoEditable(target, newClean);
+  }
+
+  function appendLiveSpokenChunk(chunkText) {
+    const clean = String(chunkText || "").trim();
+    if (!clean) return;
+    voiceLastActivity = Date.now();
+    insertVoiceTextIntoEditable(voiceTargetEl, clean);
+    voiceSessionText = voiceSessionText ? `${voiceSessionText} ${clean}` : clean;
+    siriLiveText.textContent = clean.length > 26 ? "…" + clean.slice(-26) : clean;
+  }
+
+  function runVoiceRewriteAndReplace(rawText, mode, targetEl, previewEl) {
+    if (mode === "KEEP") {
       voiceTonePopup.style.display = "none";
       return;
     }
@@ -1466,38 +1511,44 @@ ${text}`;
       (res) => {
         const out = (res && res.ok && res.data?.output) ? res.data.output.trim() : "";
         if (out) {
-          insertVoiceTextIntoEditable(targetEl, out);
+          replaceLastDictatedText(targetEl, rawText, out);
           voiceTonePopup.style.display = "none";
-        } else {
-          if (previewEl) {
-            previewEl.innerHTML = `<span style="color:#ef4444;">${escapeHtml(res?.error || "AI conversion failed — click Direct Insert.")}</span>`;
-          } else {
-            insertVoiceTextIntoEditable(targetEl, rawText);
+          if (settings.quillEnabled && settings.autoGrammarCheck && targetEl) {
+            scheduleAutoGrammar(targetEl, false);
           }
+        } else if (previewEl) {
+          previewEl.innerHTML = `<span style="color:#ef4444;">${escapeHtml(res?.error || "AI conversion failed.")}</span>`;
         }
       }
     );
   }
 
-  function showVoiceTonePopup(rawText, targetEl) {
-    const langCode = (settings.voiceLang || "ta-IN");
+  function showVoiceTonePopup(rawText, targetEl, isErrorMsg = false) {
+    const langCode = settings.voiceLang || "ta-IN";
     const langLabel = langCode === "ta-IN" ? "தமிழ் (TA)" : (langCode === "en-IN" ? "EN/Tanglish" : "EN-US");
 
-    voiceTonePopup.innerHTML = `
-      <div class="vt-head">
-        <div class="vt-title">🎤 Voice Captured</div>
-        <button class="vt-lang-btn" id="vt-switch-lang" title="Switch mic language (Tamil / Tanglish)">${escapeHtml(langLabel)} ⇄</button>
-      </div>
-      <div class="vt-preview" id="vt-preview">${escapeHtml(rawText)}</div>
-      <div class="vt-actions">
-        <button class="vt-chip direct" data-mode="DIRECT">Direct Insert</button>
-        <button class="vt-chip casual" data-mode="CASUAL">Casual EN</button>
-        <button class="vt-chip prof" data-mode="PROFESSIONAL">Professional EN</button>
-        <button class="vt-chip short" data-mode="SHORT">Short &amp; Direct</button>
-        <button class="vt-chip tamil" data-mode="TAMIL">Pure Tamil</button>
-        <button class="vt-chip close" data-mode="CLOSE" title="Close">✕</button>
-      </div>
-    `;
+    voiceTonePopup.innerHTML = isErrorMsg
+      ? `
+        <div class="vt-head">
+          <div class="vt-title">🎤 Voice Info</div>
+          <button class="vt-chip close" data-mode="KEEP" title="Close">✕</button>
+        </div>
+        <div class="vt-preview" style="color:#f87171;">${escapeHtml(rawText)}</div>
+      `
+      : `
+        <div class="vt-head">
+          <div class="vt-title">🎤 Typed Live — Polish?</div>
+          <button class="vt-lang-btn" id="vt-switch-lang" title="Switch mic language (Tamil / Tanglish)">${escapeHtml(langLabel)} ⇄</button>
+        </div>
+        <div class="vt-preview" id="vt-preview">${escapeHtml(rawText)}</div>
+        <div class="vt-actions">
+          <button class="vt-chip direct" data-mode="KEEP">✓ Keep</button>
+          <button class="vt-chip casual" data-mode="CASUAL">Casual EN</button>
+          <button class="vt-chip prof" data-mode="PROFESSIONAL">Professional EN</button>
+          <button class="vt-chip short" data-mode="SHORT">Short &amp; Direct</button>
+          <button class="vt-chip tamil" data-mode="TAMIL">Pure Tamil</button>
+        </div>
+      `;
 
     voiceTonePopup.style.display = "flex";
     const dr = dock.getBoundingClientRect();
@@ -1525,35 +1576,227 @@ ${text}`;
     voiceTonePopup.querySelectorAll(".vt-chip").forEach((btn) => {
       btn.onmousedown = (ev) => {
         ev.preventDefault(); ev.stopPropagation();
-        const mode = btn.dataset.mode;
-        if (mode === "CLOSE") {
-          voiceTonePopup.style.display = "none";
-          return;
-        }
-        runVoiceRewriteAndInsert(rawText, mode, targetEl, previewEl);
+        runVoiceRewriteAndReplace(rawText, btn.dataset.mode, targetEl, previewEl);
       };
     });
   }
 
-  function stopVoiceCapture() {
-    clearTimeout(voiceSilenceTimer);
-    clearTimeout(voiceNoSpeechTimer);
-    if (voiceRecognition) {
-      try { voiceRecognition.stop(); } catch {}
+  function finishVoiceSession() {
+    const captured = voiceSessionText.trim();
+    voiceSessionText = "";
+    if (captured && voiceTargetEl && settings.quillEnabled && settings.autoGrammarCheck) {
+      scheduleAutoGrammar(voiceTargetEl, false);
+    }
+    if (!captured) return;
+
+    const outMode = settings.voiceOutputMode || "ask";
+    if (outMode === "direct") {
+      // Already live-typed into the text box!
+      return;
+    } else if (outMode === "casual") {
+      runVoiceRewriteAndReplace(captured, "CASUAL", voiceTargetEl, null);
+    } else if (outMode === "professional") {
+      runVoiceRewriteAndReplace(captured, "PROFESSIONAL", voiceTargetEl, null);
+    } else if (outMode === "short") {
+      runVoiceRewriteAndReplace(captured, "SHORT", voiceTargetEl, null);
+    } else if (outMode === "tamil") {
+      runVoiceRewriteAndReplace(captured, "TAMIL", voiceTargetEl, null);
+    } else {
+      showVoiceTonePopup(captured, voiceTargetEl, false);
     }
   }
 
-  function startVoiceCapture() {
+  function cleanupMicAudio() {
+    if (waveRafId) {
+      cancelAnimationFrame(waveRafId);
+      waveRafId = null;
+    }
+    if (activeRecorder && activeRecorder.state !== "inactive") {
+      try { activeRecorder.stop(); } catch {}
+    }
+    activeRecorder = null;
+    if (audioCtx) {
+      try { audioCtx.close(); } catch {}
+      audioCtx = null;
+    }
+    analyserNode = null;
+    if (micStream) {
+      try { micStream.getTracks().forEach((t) => t.stop()); } catch {}
+      micStream = null;
+    }
+    resetWaveBarsFlat();
+  }
+
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const res = String(reader.result || "");
+        const idx = res.indexOf(",");
+        resolve(idx !== -1 ? res.slice(idx + 1) : res);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function startWhisperChunkRecorder() {
+    if (!micStream || !isVoiceListening || activeRecorder) return;
+    const mimeCandidates = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+    const mimeType = mimeCandidates.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
+
+    try {
+      const rec = mimeType ? new MediaRecorder(micStream, { mimeType }) : new MediaRecorder(micStream);
+      activeRecorder = rec;
+      recorderChunks = [];
+      recorderStartedAt = Date.now();
+      speechDetectedInChunk = true;
+      lastSpeechInChunkAt = Date.now();
+
+      rec.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) recorderChunks.push(ev.data);
+      };
+
+      rec.onstop = async () => {
+        const chunks = recorderChunks;
+        const usedMime = rec.mimeType || mimeType || "audio/webm";
+        recorderChunks = [];
+        activeRecorder = null;
+        speechDetectedInChunk = false;
+
+        if (!chunks.length) {
+          if (whisperStopRequested && pendingWhisperCount === 0) finishVoiceSession();
+          return;
+        }
+        const blob = new Blob(chunks, { type: usedMime });
+        if (blob.size < 1200) {
+          if (whisperStopRequested && pendingWhisperCount === 0) finishVoiceSession();
+          return;
+        }
+
+        pendingWhisperCount++;
+        if (isVoiceListening) siriLiveText.textContent = "Typing…";
+        try {
+          const b64 = await blobToBase64(blob);
+          safeSendMessage(
+            { type: "VOICE_TRANSCRIBE", audioBase64: b64, mimeType: usedMime, voiceLang: settings.voiceLang || "ta-IN" },
+            (res) => {
+              pendingWhisperCount = Math.max(0, pendingWhisperCount - 1);
+              if (res && res.ok && res.data?.text) {
+                appendLiveSpokenChunk(res.data.text);
+              } else if (res && !res.ok && res.error) {
+                stopVoiceCapture(true);
+                showVoiceTonePopup(res.error, voiceTargetEl, true);
+                return;
+              }
+              if (whisperStopRequested && pendingWhisperCount === 0) {
+                finishVoiceSession();
+              }
+            }
+          );
+        } catch {
+          pendingWhisperCount = Math.max(0, pendingWhisperCount - 1);
+          if (whisperStopRequested && pendingWhisperCount === 0) finishVoiceSession();
+        }
+      };
+
+      rec.start();
+    } catch {
+      activeRecorder = null;
+    }
+  }
+
+  function flushWhisperChunkRecorder() {
+    if (activeRecorder && activeRecorder.state === "recording") {
+      try { activeRecorder.stop(); } catch {}
+    }
+  }
+
+  function startRealAudioVisualizerLoop() {
+    if (!analyserNode) return;
+    const freqData = new Uint8Array(analyserNode.frequencyBinCount);
+    const timeData = new Uint8Array(analyserNode.fftSize);
+    const barCount = siriWaveBars.length;
+
+    const tick = () => {
+      if (!isVoiceListening || !analyserNode) {
+        resetWaveBarsFlat();
+        return;
+      }
+      analyserNode.getByteTimeDomainData(timeData);
+      analyserNode.getByteFrequencyData(freqData);
+
+      // Compute real RMS voice loudness (0.0 to ~0.5)
+      let sumSq = 0;
+      for (let i = 0; i < timeData.length; i++) {
+        const norm = (timeData[i] - 128) / 128;
+        sumSq += norm * norm;
+      }
+      const rms = Math.sqrt(sumSq / timeData.length);
+      const now = Date.now();
+      const isSpeakingNow = rms > 0.018;
+
+      if (isSpeakingNow) {
+        voiceLastActivity = now;
+        // Drive each wave bar from real mic frequency bins
+        for (let i = 0; i < barCount; i++) {
+          const binIdx = Math.min(freqData.length - 1, Math.floor((i + 1) * (freqData.length / (barCount + 3))));
+          const binVal = freqData[binIdx] / 255;
+          const level = Math.min(1, Math.max(rms * 3.8, binVal * 1.15));
+          const h = Math.round(3 + level * 19);
+          siriWaveBars[i].style.height = `${h}px`;
+          siriWaveBars[i].style.opacity = String(Math.min(1, 0.55 + level * 0.45));
+        }
+
+        // In Whisper live mode (Brave fallback), start chunk recording when user speaks
+        if (voiceMode === "whisper") {
+          lastSpeechInChunkAt = now;
+          if (!activeRecorder) {
+            startWhisperChunkRecorder();
+          } else if (now - recorderStartedAt >= WHISPER_MAX_CHUNK_MS) {
+            // Flush periodically during long continuous speech so text appears live!
+            flushWhisperChunkRecorder();
+          }
+        }
+      } else {
+        // Completely silent -> keep bars FLAT & STILL!
+        resetWaveBarsFlat();
+
+        // In Whisper live mode, flush phrase after ~1.05s of natural pause
+        if (voiceMode === "whisper" && activeRecorder && speechDetectedInChunk && (now - lastSpeechInChunkAt >= WHISPER_PAUSE_FLUSH_MS)) {
+          flushWhisperChunkRecorder();
+        }
+      }
+
+      // 30-second continuous silence auto-stop
+      if (now - voiceLastActivity >= SILENCE_AUTO_STOP_MS) {
+        stopVoiceCapture(false);
+        return;
+      }
+
+      waveRafId = requestAnimationFrame(tick);
+    };
+
+    waveRafId = requestAnimationFrame(tick);
+  }
+
+  function switchToWhisperLiveMode() {
+    if (!isVoiceListening || voiceMode === "whisper") return;
+    voiceMode = "whisper";
+    if (voiceRecognition) {
+      try { voiceRecognition.onend = null; voiceRecognition.onerror = null; voiceRecognition.stop(); } catch {}
+      voiceRecognition = null;
+    }
+    const code = (settings.voiceLang || "ta-IN").startsWith("ta") ? "TA" : "EN";
+    siriLiveText.textContent = `Speak (${code} • AI)…`;
+  }
+
+  function startWebSpeechEngine() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
-      showVoiceTonePopup("Browser Web Speech API not supported on this page.", activeEditable);
+      switchToWhisperLiveMode();
       return;
     }
-
-    closeLocalPanels();
-    voiceTargetEl = (activeEditable && document.contains(activeEditable)) ? activeEditable : findVisibleEditable();
-    voiceFinalText = "";
-    voiceInterimText = "";
 
     const rec = new SR();
     voiceRecognition = rec;
@@ -1562,92 +1805,141 @@ ${text}`;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
 
-    setSiriListeningUI(true);
-
-    // Safety timeout if user stays silent for 8s after clicking Mic
-    clearTimeout(voiceNoSpeechTimer);
-    voiceNoSpeechTimer = setTimeout(() => {
-      if (isVoiceListening && !voiceFinalText && !voiceInterimText) stopVoiceCapture();
-    }, 8000);
-
     rec.onresult = (event) => {
-      clearTimeout(voiceSilenceTimer);
-      clearTimeout(voiceNoSpeechTimer);
-
+      if (!isVoiceListening) return;
+      voiceLastActivity = Date.now();
       let interim = "";
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const piece = event.results[i][0]?.transcript || "";
         if (event.results[i].isFinal) {
-          voiceFinalText += piece + " ";
+          // Immediately type finalized phrase LIVE into the text box!
+          appendLiveSpokenChunk(piece);
         } else {
           interim += piece;
         }
       }
-      voiceInterimText = interim;
-
-      const combined = (voiceFinalText + voiceInterimText).trim();
-      if (combined) {
-        siriLiveText.textContent = combined.length > 26 ? "…" + combined.slice(-26) : combined;
+      if (interim.trim()) {
+        const show = interim.trim();
+        siriLiveText.textContent = show.length > 26 ? "…" + show.slice(-26) : show;
       }
-
-      // Fast 1.25s auto-silence stop so user gets fraction-of-a-second turnaround
-      voiceSilenceTimer = setTimeout(() => stopVoiceCapture(), 1250);
     };
 
     rec.onerror = (ev) => {
-      clearTimeout(voiceSilenceTimer);
-      clearTimeout(voiceNoSpeechTimer);
-      setSiriListeningUI(false);
-      if (ev && ev.error === "not-allowed") {
-        showVoiceTonePopup("Microphone permission blocked for this site. Please allow Mic in browser address bar.", voiceTargetEl);
+      const err = ev?.error || "";
+      if (err === "not-allowed" || err === "audio-capture") {
+        stopVoiceCapture(true);
+        showVoiceTonePopup("Microphone permission blocked. Click the lock/tune icon in your browser address bar and allow Microphone.", voiceTargetEl, true);
+        return;
       }
+      // Brave Browser blocks Google Speech API and throws "network" / "service-not-allowed" immediately -> seamless switch to Groq Whisper!
+      if (err === "network" || err === "service-not-allowed" || err === "language-not-supported") {
+        switchToWhisperLiveMode();
+        return;
+      }
+      // Ignore "no-speech" — keep listening until 30s silence!
     };
 
     rec.onend = () => {
-      clearTimeout(voiceSilenceTimer);
-      clearTimeout(voiceNoSpeechTimer);
-      setSiriListeningUI(false);
       voiceRecognition = null;
-
-      // Combine final + any unfinalized interim speech so instant-stop never drops last words!
-      const captured = (voiceFinalText + " " + voiceInterimText).replace(/\s+/g, " ").trim();
-      voiceFinalText = "";
-      voiceInterimText = "";
-
-      if (!captured) return;
-
-      const outMode = settings.voiceOutputMode || "ask";
-      if (outMode === "direct") {
-        insertVoiceTextIntoEditable(voiceTargetEl, captured);
-      } else if (outMode === "casual") {
-        runVoiceRewriteAndInsert(captured, "CASUAL", voiceTargetEl, null);
-      } else if (outMode === "professional") {
-        runVoiceRewriteAndInsert(captured, "PROFESSIONAL", voiceTargetEl, null);
-      } else if (outMode === "short") {
-        runVoiceRewriteAndInsert(captured, "SHORT", voiceTargetEl, null);
-      } else if (outMode === "tamil") {
-        runVoiceRewriteAndInsert(captured, "TAMIL", voiceTargetEl, null);
+      if (!isVoiceListening || voiceMode !== "webspeech") return;
+      // Chrome stops SpeechRecognition internally after ~8s pause; auto-restart until 30s silence or manual Stop!
+      if (Date.now() - voiceLastActivity < SILENCE_AUTO_STOP_MS) {
+        try { startWebSpeechEngine(); } catch { switchToWhisperLiveMode(); }
       } else {
-        showVoiceTonePopup(captured, voiceTargetEl);
+        stopVoiceCapture(false);
       }
     };
 
     try {
       rec.start();
     } catch {
-      setSiriListeningUI(false);
+      switchToWhisperLiveMode();
     }
+  }
+
+  function stopVoiceCapture(suppressFinish = false) {
+    if (!isVoiceListening) return;
+    const wasWhisper = voiceMode === "whisper";
+    const hadActiveChunk = Boolean(activeRecorder && activeRecorder.state === "recording");
+
+    isVoiceListening = false;
+    setSiriListeningUI(false);
+
+    if (voiceRecognition) {
+      try {
+        voiceRecognition.onend = null;
+        voiceRecognition.onerror = null;
+        voiceRecognition.stop();
+      } catch {}
+      voiceRecognition = null;
+    }
+
+    if (wasWhisper && !suppressFinish && (hadActiveChunk || pendingWhisperCount > 0)) {
+      whisperStopRequested = true;
+      if (hadActiveChunk) {
+        flushWhisperChunkRecorder();
+      }
+      // Delay mic stream teardown slightly so final chunk finishes encoding
+      setTimeout(() => cleanupMicAudio(), 350);
+    } else {
+      whisperStopRequested = false;
+      cleanupMicAudio();
+      if (!suppressFinish) finishVoiceSession();
+    }
+  }
+
+  async function startVoiceCapture() {
+    closeLocalPanels();
+    voiceTargetEl = (activeEditable && document.contains(activeEditable)) ? activeEditable : findVisibleEditable();
+    voiceSessionText = "";
+    voiceLastActivity = Date.now();
+    whisperStopRequested = false;
+    pendingWhisperCount = 0;
+    voiceMode = "webspeech";
+
+    setSiriListeningUI(true);
+
+    // 1. Open real microphone stream for genuine voice-reactive wave bars (+ Whisper fallback)
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+        if (!isVoiceListening) {
+          cleanupMicAudio();
+          return;
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          audioCtx = new AudioCtx();
+          if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+          const source = audioCtx.createMediaStreamSource(micStream);
+          analyserNode = audioCtx.createAnalyser();
+          analyserNode.fftSize = 128;
+          analyserNode.smoothingTimeConstant = 0.65;
+          source.connect(analyserNode);
+          startRealAudioVisualizerLoop();
+        }
+      } catch (err) {
+        setSiriListeningUI(false);
+        showVoiceTonePopup("Microphone access denied. Please allow Microphone permission for this site in your browser address bar.", voiceTargetEl, true);
+        return;
+      }
+    }
+
+    // 2. Start Free Web Speech API first; auto-switches to Groq Whisper live mode on Brave!
+    startWebSpeechEngine();
   }
 
   btnVoiceMic.addEventListener("mousedown", (e) => {
     e.preventDefault(); e.stopPropagation();
-    if (isVoiceListening) stopVoiceCapture();
+    if (isVoiceListening) stopVoiceCapture(false);
     else startVoiceCapture();
   });
 
   siriWaveBar.addEventListener("mousedown", (e) => {
     e.preventDefault(); e.stopPropagation();
-    stopVoiceCapture();
+    stopVoiceCapture(false);
   });
 
   btnLeftTranslate.addEventListener("mousedown", (e) => {
