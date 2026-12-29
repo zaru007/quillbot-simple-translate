@@ -1967,7 +1967,7 @@ ${text}`;
 
     stopVoiceCapture(true);
     showVoiceTonePopup(
-      reasonMsg + "\n\nStrictly 0 AI tokens were used. You can:\n• Switch Voice Language to EN/Tanglish for Brave On-Device\n• Enable "Allow Cloud AI Voice Fallback (Gemini → Groq)" in ⚙ Settings → Voice Mic\n• Or use Win + H (Windows 11 Voice Typing) / Chrome / Edge.",
+      reasonMsg + "\n\nStrictly 0 AI tokens were used. You can:\n• Switch Voice Language to EN/Tanglish for Brave On-Device\n• Enable \"Allow Cloud AI Voice Fallback (Gemini → Groq)\" in ⚙ Settings → Voice Mic\n• Or use Win + H (Windows 11 Voice Typing) / Chrome / Edge.",
       voiceTargetEl,
       true,
       "🎤 On-Device Speech Unavailable"
