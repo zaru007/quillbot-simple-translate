@@ -65,6 +65,8 @@ const DEFAULT_SETTINGS = {
   autoScanFreeOnly: false,
   grammarEngine: "hybrid",
   grammarLang: "en-GB",
+  voiceLang: "ta-IN",
+  voiceOutputMode: "ask",
   ignoreProperNouns: true,
   hideBrowserSpellcheck: true,
   enableOfflineFallback: true,

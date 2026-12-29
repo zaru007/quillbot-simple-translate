@@ -54,6 +54,8 @@
     autoScanFreeOnly: false,
     grammarEngine: "hybrid",
     grammarLang: "en-GB",
+    voiceLang: "ta-IN",
+    voiceOutputMode: "ask",
     ignoreProperNouns: true,
     hideBrowserSpellcheck: true,
     enableOfflineFallback: true
@@ -251,8 +253,95 @@ ${text}`;
     }
     .dock-btn:hover { filter: brightness(1.12); }
     .dock-btn.dock-active { box-shadow: inset 0 0 0 2px #fde047; filter: brightness(1.1); }
+    #btn-voice-mic {
+      background: linear-gradient(135deg, #6366f1, #ec4899);
+      border-right: 1px solid rgba(255,255,255,0.45);
+      font-size: 13px;
+    }
     #btn-left-translate { background: linear-gradient(135deg, #2563eb, #1d4ed8); border-right: 1px solid rgba(255,255,255,0.45); }
     #btn-right-quill { background: linear-gradient(135deg, #10b981, #059669); }
+
+    /* Siri-Style Expanded Listening Mode */
+    #dual-dock.siri-listening {
+      background: linear-gradient(90deg, #0f172a, #1e1b4b, #312e81, #0f172a);
+      border-color: rgba(167, 139, 250, 0.9);
+      box-shadow: 0 0 16px rgba(99, 102, 241, 0.65), 0 0 30px rgba(236, 72, 153, 0.4), 0 4px 16px rgba(0, 0, 0, 0.35);
+      animation: siriGlowPulse 1.6s ease-in-out infinite;
+    }
+    #dual-dock.siri-listening #dock-drag-grip,
+    #dual-dock.siri-listening .dock-btn { display: none !important; }
+    #dual-dock.siri-listening #siri-wave-bar { display: flex !important; }
+    @keyframes siriGlowPulse {
+      0%, 100% { box-shadow: 0 0 14px rgba(56, 189, 248, 0.6), 0 0 26px rgba(168, 85, 247, 0.35); }
+      50%      { box-shadow: 0 0 20px rgba(236, 72, 153, 0.7), 0 0 34px rgba(16, 185, 129, 0.45); }
+    }
+    #siri-wave-bar {
+      display: none; align-items: center; gap: 10px;
+      padding: 0 14px; height: 32px; min-width: 220px; max-width: 340px;
+      color: #f8fafc; cursor: pointer; user-select: none;
+    }
+    .siri-waves { display: flex; align-items: center; gap: 3px; height: 22px; flex-shrink: 0; }
+    .siri-waves span {
+      width: 3px; border-radius: 99px;
+      background: linear-gradient(to top, #38bdf8, #818cf8, #ec4899, #34d399);
+      animation: siriBarBounce 0.72s ease-in-out infinite;
+    }
+    .siri-waves span:nth-child(1)  { height: 6px;  animation-delay: 0.00s; }
+    .siri-waves span:nth-child(2)  { height: 13px; animation-delay: 0.08s; }
+    .siri-waves span:nth-child(3)  { height: 20px; animation-delay: 0.16s; }
+    .siri-waves span:nth-child(4)  { height: 15px; animation-delay: 0.24s; }
+    .siri-waves span:nth-child(5)  { height: 22px; animation-delay: 0.32s; }
+    .siri-waves span:nth-child(6)  { height: 12px; animation-delay: 0.40s; }
+    .siri-waves span:nth-child(7)  { height: 18px; animation-delay: 0.12s; }
+    .siri-waves span:nth-child(8)  { height: 10px; animation-delay: 0.28s; }
+    .siri-waves span:nth-child(9)  { height: 21px; animation-delay: 0.20s; }
+    .siri-waves span:nth-child(10) { height: 14px; animation-delay: 0.36s; }
+    .siri-waves span:nth-child(11) { height: 8px;  animation-delay: 0.44s; }
+    @keyframes siriBarBounce {
+      0%, 100% { transform: scaleY(0.35); opacity: 0.75; }
+      50%      { transform: scaleY(1.2); opacity: 1; }
+    }
+    #siri-live-text {
+      flex: 1; font-size: 12px; font-weight: 600; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis; color: #e0e7ff;
+    }
+    .siri-stop-tag {
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
+      background: rgba(239, 68, 68, 0.85); color: #fff; flex-shrink: 0;
+    }
+
+    /* Voice Tone Picker Popup */
+    #voice-tone-popup {
+      position: fixed; display: none; flex-direction: column; gap: 7px;
+      pointer-events: auto; z-index: 2147483647; width: 320px; max-width: calc(100vw - 20px);
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; box-shadow: var(--shadow);
+      font-size: 12px;
+    }
+    .vt-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .vt-title { font-weight: 700; font-size: 12px; color: var(--text); display: flex; align-items: center; gap: 5px; }
+    .vt-lang-btn {
+      border: 1px solid var(--border); background: var(--bg-sub); color: var(--text);
+      border-radius: 99px; padding: 2px 8px; font-size: 10px; font-weight: 700; cursor: pointer;
+    }
+    .vt-lang-btn:hover { border-color: #6366f1; }
+    .vt-preview {
+      background: var(--bg-sub); border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 9px; max-height: 92px; overflow-y: auto; line-height: 1.45;
+      white-space: pre-wrap; word-break: break-word; font-size: 12.5px;
+    }
+    .vt-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+    .vt-chip {
+      border: none; border-radius: 7px; padding: 5px 9px; font-size: 11px;
+      font-weight: 700; cursor: pointer; color: #fff; transition: filter 0.12s;
+    }
+    .vt-chip:hover { filter: brightness(1.1); }
+    .vt-chip.direct { background: #10b981; }
+    .vt-chip.casual { background: #2563eb; }
+    .vt-chip.prof   { background: #7c3aed; }
+    .vt-chip.short  { background: #d97706; }
+    .vt-chip.tamil  { background: #0d9488; }
+    .vt-chip.close  { background: #64748b; margin-left: auto; }
     #quill-error-dot {
       position: absolute; top: 1px; right: 2px; min-width: 13px; height: 13px;
       border-radius: 999px; background: #ef4444; color: #fff; font-size: 9px;
@@ -349,13 +438,20 @@ ${text}`;
 
   const dock = document.createElement("div");
   dock.id = "dual-dock";
-  dock.innerHTML = `<div id="dock-drag-grip" title="Drag to move T|Q">⋮⋮</div><button id="btn-left-translate" class="dock-btn" title="Simple Translate (Left)">T</button><button id="btn-right-quill" class="dock-btn" title="QuillBot Pro (Right)">Q<span id="quill-error-dot"></span></button>`;
+  dock.innerHTML = `<div id="dock-drag-grip" title="Drag to move">⋮⋮</div><button id="btn-voice-mic" class="dock-btn" title="Voice Input (Tamil / Tanglish / English)">🎤</button><button id="btn-left-translate" class="dock-btn" title="Simple Translate">T</button><button id="btn-right-quill" class="dock-btn" title="QuillBot Pro">Q<span id="quill-error-dot"></span></button><div id="siri-wave-bar" title="Click to Stop & Insert"><div class="siri-waves"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><span id="siri-live-text">Listening…</span><span class="siri-stop-tag">■ Stop</span></div>`;
   root.appendChild(dock);
 
   const dockDragGrip = dock.querySelector("#dock-drag-grip");
+  const btnVoiceMic = dock.querySelector("#btn-voice-mic");
   const btnLeftTranslate = dock.querySelector("#btn-left-translate");
   const btnRightQuill = dock.querySelector("#btn-right-quill");
+  const siriWaveBar = dock.querySelector("#siri-wave-bar");
+  const siriLiveText = dock.querySelector("#siri-live-text");
   const errorDot = dock.querySelector("#quill-error-dot");
+
+  const voiceTonePopup = document.createElement("div");
+  voiceTonePopup.id = "voice-tone-popup";
+  root.appendChild(voiceTonePopup);
   let dockUserMoved = false;
 
   // Allow dragging the T|Q floating dock anywhere on screen
@@ -370,7 +466,7 @@ ${text}`;
     window.addEventListener("mousemove", (e) => {
       if (!dragging) return;
       dockUserMoved = true;
-      const nl = Math.max(6, Math.min(window.innerWidth - 96, ol + (e.clientX - sx)));
+      const nl = Math.max(6, Math.min(window.innerWidth - (dock.offsetWidth || 116) - 6, ol + (e.clientX - sx)));
       const nt = Math.max(6, Math.min(window.innerHeight - 36, ot + (e.clientY - sy)));
       dock.style.left = `${nl}px`;
       dock.style.top = `${nt}px`;
@@ -448,6 +544,7 @@ ${text}`;
     tPanel.style.display = "none";
     qPanel.style.display = "none";
     quickFixTip.style.display = "none";
+    voiceTonePopup.style.display = "none";
     setDockActive(null);
   }
 
@@ -607,7 +704,7 @@ ${text}`;
   function snapDockBesidePanel(panelEl) {
     if (!panelEl || panelEl.style.display === "none") return;
     const pr = panelEl.getBoundingClientRect();
-    const dockW = 86;
+    const dockW = dock.offsetWidth || 116;
     dock.style.display = "flex";
     // Prefer right side of the open panel; if not enough room, snap to left side!
     let dl = pr.right + 8;
@@ -627,7 +724,7 @@ ${text}`;
   function positionPanelSmart(el, x, y) {
     el.style.display = "flex";
     const rect = el.getBoundingClientRect();
-    const dockReserve = 96; // Reserve space on right so T|Q dock sits cleanly beside panel
+    const dockReserve = 126; // Reserve space on right so 🎤|T|Q dock sits cleanly beside panel
     let left = Math.min(Math.max(10, x - Math.floor(rect.width * 0.35)), window.innerWidth - rect.width - dockReserve);
     if (left < 10) left = 10;
     let top = y + 24;
@@ -642,11 +739,28 @@ ${text}`;
     if (rect.width === 0 || rect.height === 0) return;
     dock.style.display = "flex";
     if (dockUserMoved) return; // Keep user's custom dragged position!
-    const x = Math.min(window.innerWidth - 96, Math.max(10, rect.right - 92));
-    const y = Math.min(window.innerHeight - 40, Math.max(10, rect.bottom - 34));
-    dock.style.left = `${x}px`;
-    dock.style.top = `${y}px`;
-    lastAnchor = { x, y };
+
+    const dockW = dock.offsetWidth || 116;
+    const dockH = dock.offsetHeight || 32;
+
+    // 1. Default: Outer Right-Center beside the text box (zero overlap inside text box)
+    let x = rect.right + 10;
+    let y = rect.top + (rect.height / 2) - (dockH / 2);
+
+    // 2. Fallback: If not enough space on the right, place at Top-Center above the text box
+    if (x + dockW > window.innerWidth - 10) {
+      x = Math.max(10, Math.min(window.innerWidth - dockW - 10, rect.left + (rect.width / 2) - (dockW / 2)));
+      y = rect.top - dockH - 8;
+      if (y < 8) {
+        y = Math.min(window.innerHeight - dockH - 8, rect.bottom + 8);
+      }
+    } else {
+      y = Math.max(8, Math.min(window.innerHeight - dockH - 8, y));
+    }
+
+    dock.style.left = `${Math.round(x)}px`;
+    dock.style.top = `${Math.round(y)}px`;
+    lastAnchor = { x: Math.round(x), y: Math.round(y) };
   }
 
   // INLINE RED WAVY UNDERLINES + HOVER QUICK-FIX + IGNORE
@@ -1239,7 +1353,8 @@ ${text}`;
       currentText = sel;
       lastAnchor = { x: e.clientX, y: e.clientY };
       if (!dockUserMoved) {
-        dock.style.left = `${Math.max(10, Math.min(window.innerWidth - 96, e.clientX + 12))}px`;
+        const dw = dock.offsetWidth || 116;
+        dock.style.left = `${Math.max(10, Math.min(window.innerWidth - dw - 10, e.clientX + 12))}px`;
         dock.style.top = `${Math.max(10, Math.min(window.innerHeight - 40, e.clientY + 22))}px`;
       }
       dock.style.display = "flex";
@@ -1249,6 +1364,291 @@ ${text}`;
       }
     }, 30);
   }, true);
+
+  // =========================================================
+  // SIRI-STYLE FREE VOICE INPUT (🎤 | T | Q) — 0 AI TOKENS FOR STT
+  // =========================================================
+  let voiceRecognition = null;
+  let isVoiceListening = false;
+  let voiceFinalText = "";
+  let voiceInterimText = "";
+  let voiceSilenceTimer = null;
+  let voiceNoSpeechTimer = null;
+  let voiceTargetEl = null;
+
+  function clampDockInViewport() {
+    requestAnimationFrame(() => {
+      const r = dock.getBoundingClientRect();
+      if (r.right > window.innerWidth - 8) {
+        dock.style.left = `${Math.max(8, window.innerWidth - r.width - 8)}px`;
+      }
+      if (r.bottom > window.innerHeight - 8) {
+        dock.style.top = `${Math.max(8, window.innerHeight - r.height - 8)}px`;
+      }
+    });
+  }
+
+  function setSiriListeningUI(active) {
+    isVoiceListening = active;
+    dock.classList.toggle("siri-listening", active);
+    if (active) {
+      dock.style.display = "flex";
+      const code = (settings.voiceLang || "ta-IN").startsWith("ta") ? "TA" : "EN";
+      siriLiveText.textContent = `Listening (${code})…`;
+      clampDockInViewport();
+    } else if (activeEditable && document.contains(activeEditable) && !dockUserMoved) {
+      positionDockForEditable(activeEditable);
+    }
+  }
+
+  function insertVoiceTextIntoEditable(el, text) {
+    const clean = String(text || "").trim();
+    if (!clean) return false;
+    const target = (el && document.contains(el)) ? el : (activeEditable && document.contains(activeEditable) ? activeEditable : findVisibleEditable());
+    if (!target) {
+      try { navigator.clipboard.writeText(clean); } catch {}
+      return false;
+    }
+
+    const existing = getEditableText(target);
+    const trimmedExisting = existing.trim();
+    const sep = trimmedExisting && !existing.endsWith(" ") && !existing.endsWith("\n") ? " " : "";
+    const toInsert = sep + clean;
+
+    try { target.focus(); } catch {}
+
+    if (target.isContentEditable) {
+      // Move caret to end and use execCommand("insertText") so React/ChatGPT/Gemini/WhatsApp editors sync state!
+      let inserted = false;
+      try {
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        range.collapse(false);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        const beforeLen = getEditableText(target).length;
+        inserted = document.execCommand("insertText", false, toInsert);
+        if (inserted && getEditableText(target).length === beforeLen) inserted = false;
+      } catch {
+        inserted = false;
+      }
+      if (!inserted) {
+        setEditableText(target, trimmedExisting ? (existing + toInsert) : clean);
+      }
+    } else {
+      const start = typeof target.selectionStart === "number" ? target.selectionStart : existing.length;
+      const end = typeof target.selectionEnd === "number" ? target.selectionEnd : existing.length;
+      const before = existing.slice(0, start);
+      const after = existing.slice(end);
+      const needSpace = before && !before.endsWith(" ") && !before.endsWith("\n") ? " " : "";
+      const nextVal = before + needSpace + clean + (after && !after.startsWith(" ") ? " " + after : after);
+      setEditableText(target, nextVal);
+      const caret = (before + needSpace + clean).length;
+      try { target.setSelectionRange(caret, caret); } catch {}
+    }
+
+    if (settings.quillEnabled && settings.autoGrammarCheck) {
+      scheduleAutoGrammar(target, false);
+    }
+    return true;
+  }
+
+  function runVoiceRewriteAndInsert(rawText, mode, targetEl, previewEl) {
+    if (mode === "DIRECT") {
+      insertVoiceTextIntoEditable(targetEl, rawText);
+      voiceTonePopup.style.display = "none";
+      return;
+    }
+    if (previewEl) previewEl.textContent = `Converting (${mode})…`;
+    safeSendMessage(
+      { type: "QUILL_ACTION", action: "VOICE_REWRITE", text: rawText, mode },
+      (res) => {
+        const out = (res && res.ok && res.data?.output) ? res.data.output.trim() : "";
+        if (out) {
+          insertVoiceTextIntoEditable(targetEl, out);
+          voiceTonePopup.style.display = "none";
+        } else {
+          if (previewEl) {
+            previewEl.innerHTML = `<span style="color:#ef4444;">${escapeHtml(res?.error || "AI conversion failed — click Direct Insert.")}</span>`;
+          } else {
+            insertVoiceTextIntoEditable(targetEl, rawText);
+          }
+        }
+      }
+    );
+  }
+
+  function showVoiceTonePopup(rawText, targetEl) {
+    const langCode = (settings.voiceLang || "ta-IN");
+    const langLabel = langCode === "ta-IN" ? "தமிழ் (TA)" : (langCode === "en-IN" ? "EN/Tanglish" : "EN-US");
+
+    voiceTonePopup.innerHTML = `
+      <div class="vt-head">
+        <div class="vt-title">🎤 Voice Captured</div>
+        <button class="vt-lang-btn" id="vt-switch-lang" title="Switch mic language (Tamil / Tanglish)">${escapeHtml(langLabel)} ⇄</button>
+      </div>
+      <div class="vt-preview" id="vt-preview">${escapeHtml(rawText)}</div>
+      <div class="vt-actions">
+        <button class="vt-chip direct" data-mode="DIRECT">Direct Insert</button>
+        <button class="vt-chip casual" data-mode="CASUAL">Casual EN</button>
+        <button class="vt-chip prof" data-mode="PROFESSIONAL">Professional EN</button>
+        <button class="vt-chip short" data-mode="SHORT">Short &amp; Direct</button>
+        <button class="vt-chip tamil" data-mode="TAMIL">Pure Tamil</button>
+        <button class="vt-chip close" data-mode="CLOSE" title="Close">✕</button>
+      </div>
+    `;
+
+    voiceTonePopup.style.display = "flex";
+    const dr = dock.getBoundingClientRect();
+    const pr = voiceTonePopup.getBoundingClientRect();
+    let left = Math.max(10, Math.min(window.innerWidth - pr.width - 10, dr.left - Math.floor((pr.width - dr.width) / 2)));
+    let top = dr.top - pr.height - 10;
+    if (top < 10) top = Math.min(window.innerHeight - pr.height - 10, dr.bottom + 10);
+    voiceTonePopup.style.left = `${Math.round(left)}px`;
+    voiceTonePopup.style.top = `${Math.round(top)}px`;
+
+    const switchBtn = voiceTonePopup.querySelector("#vt-switch-lang");
+    if (switchBtn) {
+      switchBtn.onmousedown = (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        const nextLang = settings.voiceLang === "ta-IN" ? "en-IN" : "ta-IN";
+        settings.voiceLang = nextLang;
+        switchBtn.textContent = (nextLang === "ta-IN" ? "தமிழ் (TA)" : "EN/Tanglish") + " ⇄";
+        if (isContextValid()) {
+          try { chrome.storage.sync.set({ voiceLang: nextLang }); } catch {}
+        }
+      };
+    }
+
+    const previewEl = voiceTonePopup.querySelector("#vt-preview");
+    voiceTonePopup.querySelectorAll(".vt-chip").forEach((btn) => {
+      btn.onmousedown = (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        const mode = btn.dataset.mode;
+        if (mode === "CLOSE") {
+          voiceTonePopup.style.display = "none";
+          return;
+        }
+        runVoiceRewriteAndInsert(rawText, mode, targetEl, previewEl);
+      };
+    });
+  }
+
+  function stopVoiceCapture() {
+    clearTimeout(voiceSilenceTimer);
+    clearTimeout(voiceNoSpeechTimer);
+    if (voiceRecognition) {
+      try { voiceRecognition.stop(); } catch {}
+    }
+  }
+
+  function startVoiceCapture() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      showVoiceTonePopup("Browser Web Speech API not supported on this page.", activeEditable);
+      return;
+    }
+
+    closeLocalPanels();
+    voiceTargetEl = (activeEditable && document.contains(activeEditable)) ? activeEditable : findVisibleEditable();
+    voiceFinalText = "";
+    voiceInterimText = "";
+
+    const rec = new SR();
+    voiceRecognition = rec;
+    rec.lang = settings.voiceLang || "ta-IN";
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+
+    setSiriListeningUI(true);
+
+    // Safety timeout if user stays silent for 8s after clicking Mic
+    clearTimeout(voiceNoSpeechTimer);
+    voiceNoSpeechTimer = setTimeout(() => {
+      if (isVoiceListening && !voiceFinalText && !voiceInterimText) stopVoiceCapture();
+    }, 8000);
+
+    rec.onresult = (event) => {
+      clearTimeout(voiceSilenceTimer);
+      clearTimeout(voiceNoSpeechTimer);
+
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const piece = event.results[i][0]?.transcript || "";
+        if (event.results[i].isFinal) {
+          voiceFinalText += piece + " ";
+        } else {
+          interim += piece;
+        }
+      }
+      voiceInterimText = interim;
+
+      const combined = (voiceFinalText + voiceInterimText).trim();
+      if (combined) {
+        siriLiveText.textContent = combined.length > 26 ? "…" + combined.slice(-26) : combined;
+      }
+
+      // Fast 1.25s auto-silence stop so user gets fraction-of-a-second turnaround
+      voiceSilenceTimer = setTimeout(() => stopVoiceCapture(), 1250);
+    };
+
+    rec.onerror = (ev) => {
+      clearTimeout(voiceSilenceTimer);
+      clearTimeout(voiceNoSpeechTimer);
+      setSiriListeningUI(false);
+      if (ev && ev.error === "not-allowed") {
+        showVoiceTonePopup("Microphone permission blocked for this site. Please allow Mic in browser address bar.", voiceTargetEl);
+      }
+    };
+
+    rec.onend = () => {
+      clearTimeout(voiceSilenceTimer);
+      clearTimeout(voiceNoSpeechTimer);
+      setSiriListeningUI(false);
+      voiceRecognition = null;
+
+      // Combine final + any unfinalized interim speech so instant-stop never drops last words!
+      const captured = (voiceFinalText + " " + voiceInterimText).replace(/\s+/g, " ").trim();
+      voiceFinalText = "";
+      voiceInterimText = "";
+
+      if (!captured) return;
+
+      const outMode = settings.voiceOutputMode || "ask";
+      if (outMode === "direct") {
+        insertVoiceTextIntoEditable(voiceTargetEl, captured);
+      } else if (outMode === "casual") {
+        runVoiceRewriteAndInsert(captured, "CASUAL", voiceTargetEl, null);
+      } else if (outMode === "professional") {
+        runVoiceRewriteAndInsert(captured, "PROFESSIONAL", voiceTargetEl, null);
+      } else if (outMode === "short") {
+        runVoiceRewriteAndInsert(captured, "SHORT", voiceTargetEl, null);
+      } else if (outMode === "tamil") {
+        runVoiceRewriteAndInsert(captured, "TAMIL", voiceTargetEl, null);
+      } else {
+        showVoiceTonePopup(captured, voiceTargetEl);
+      }
+    };
+
+    try {
+      rec.start();
+    } catch {
+      setSiriListeningUI(false);
+    }
+  }
+
+  btnVoiceMic.addEventListener("mousedown", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (isVoiceListening) stopVoiceCapture();
+    else startVoiceCapture();
+  });
+
+  siriWaveBar.addEventListener("mousedown", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    stopVoiceCapture();
+  });
 
   btnLeftTranslate.addEventListener("mousedown", (e) => {
     e.preventDefault(); e.stopPropagation();
@@ -1270,7 +1670,7 @@ ${text}`;
     if (e.composedPath && e.composedPath().includes(host)) return;
     closeLocalPanels();
     closeOtherFrames();
-    if (!isEditable(e.target)) dock.style.display = "none";
+    if (!isEditable(e.target) && !isVoiceListening) dock.style.display = "none";
   }, true);
 
   if (isContextValid()) try { chrome.runtime.onMessage.addListener((msg) => { if (!isContextValid()) return;

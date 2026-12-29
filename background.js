@@ -148,6 +148,8 @@ async function getSettings() {
     autoScanFreeOnly: false,
     grammarEngine: "hybrid",
     grammarLang: "en-GB",
+    voiceLang: "ta-IN",
+    voiceOutputMode: "ask",
     ignoreProperNouns: true,
     enableOfflineFallback: true,
     ignoredWords: []
@@ -1287,6 +1289,18 @@ async function handleQuillAction(action, text, mode) {
   if (action === "SUMMARIZE") {
     const sys = `Summarize concisely in short bullet points. Return ONLY the summary.`;
     const r = await callMultiAI(sys, text, settings);
+    return { output: r.content, provider: r.provider };
+  }
+  if (action === "VOICE_REWRITE") {
+    const style = String(mode || "CASUAL").toUpperCase();
+    const prompts = {
+      CASUAL: "The user dictated this via voice in Tamil, Tanglish, or English. Convert it into natural, grammatically correct casual English. Fix all grammar/wording mistakes and remove filler words or repetitions. Return ONLY the final text with no quotes or explanations.",
+      PROFESSIONAL: "The user dictated this via voice in Tamil, Tanglish, or English. Convert it into polished, grammatically correct professional English suitable for work or email. Fix all mistakes and remove filler words. Return ONLY the final text with no quotes or explanations.",
+      SHORT: "The user dictated this via voice in Tamil, Tanglish, or English (possibly long or rambling). Extract ONLY the core message/intent and write it as a short, crisp, direct, grammatically correct English sentence or prompt with zero fluff. Return ONLY the final text with no quotes or explanations.",
+      TAMIL: "The user dictated this via voice in Tamil or Tanglish. Clean it up into clear, natural, grammatically proper Pure Tamil without filler words or rambling. Return ONLY the final Tamil text with no quotes or explanations."
+    };
+    const sys = prompts[style] || prompts.CASUAL;
+    const r = await callMultiAI(sys, text, settings, { fastMode: true });
     return { output: r.content, provider: r.provider };
   }
   if (action === "CREATE_IMAGE") {

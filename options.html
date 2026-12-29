@@ -404,6 +404,27 @@
       </div>
 
       <div class="opt-row">
+        <div><p class="opt-title">Voice Mic Language (🎤)</p><p class="opt-caption">Free browser speech-to-text (0 AI tokens). Default Pure Tamil (ta-IN).</p></div>
+        <select id="voiceLang">
+          <option value="ta-IN">தமிழ் — Pure Tamil (ta-IN)</option>
+          <option value="en-IN">English / Tanglish (en-IN)</option>
+          <option value="en-US">English US (en-US)</option>
+        </select>
+      </div>
+
+      <div class="opt-row">
+        <div><p class="opt-title">Voice Output Action (🎤)</p><p class="opt-caption">Choose instant direct insert or AI tone conversion (Casual / Professional / Short).</p></div>
+        <select id="voiceOutputMode">
+          <option value="ask">Ask Every Time (Direct / Casual / Professional / Short)</option>
+          <option value="direct">Instant Direct Insert (0 AI Tokens — Fastest)</option>
+          <option value="casual">Auto Convert → Casual English</option>
+          <option value="professional">Auto Convert → Professional English</option>
+          <option value="short">Auto Convert → Short &amp; Direct</option>
+          <option value="tamil">Auto Convert → Clean Pure Tamil</option>
+        </select>
+      </div>
+
+      <div class="opt-row">
         <div><p class="opt-title">Smart Proper-Noun Filter</p><p class="opt-caption">Skip capitalized place/person names mid-sentence (e.g., Datoi, Khel).</p></div>
         <input type="checkbox" id="ignoreProperNouns" />
       </div>
