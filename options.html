@@ -21,8 +21,8 @@
     * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
     html { scroll-behavior: smooth; }
     body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
-    .layout { display: flex; max-width: 1020px; margin: 24px auto; gap: 32px; padding: 0 20px; }
-    .sidebar { width: 225px; flex-shrink: 0; position: sticky; top: 24px; height: fit-content; }
+    .layout { display: flex; max-width: 1360px; width: 100%; margin: 18px auto; gap: 24px; padding: 0 22px; }
+    .sidebar { width: 205px; flex-shrink: 0; position: sticky; top: 18px; height: fit-content; }
     .logo-box { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
     .logo-box img { width: 42px; height: 42px; border-radius: 10px; }
     .logo-title { font-weight: 800; font-size: 15px; }
@@ -38,36 +38,46 @@
     .content { flex: 1; padding-bottom: 80px; }
     h1 { font-weight: 300; font-size: 28px; margin: 0 0 8px; color: var(--sub-text); }
     h2 { font-size: 16px; color: var(--highlight); margin: 28px 0 12px; border-bottom: 1px solid var(--line); padding-bottom: 6px; scroll-margin-top: 20px; }
-    .opt-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); gap: 14px; flex-wrap: wrap; }
-    .opt-row:not(.opt-col) > div:first-child { flex: 1 1 220px; min-width: 0; }
+    .opt-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); gap: 16px; flex-wrap: nowrap; }
+    .opt-row:not(.opt-col) > div:first-child { flex: 1 1 auto; min-width: 0; padding-right: 8px; }
+    .opt-row > select, .opt-row > input[type="text"], .opt-row > input[type="password"], .opt-row > input[type="number"] { flex-shrink: 0; }
     .opt-row > input[type="checkbox"] { flex: 0 0 auto; margin: 0 0 0 auto; width: 16px; height: 16px; cursor: pointer; }
     .opt-row-check, .opt-row:has(> input[type="checkbox"]) { flex-wrap: nowrap; align-items: center; }
-    .opt-row-check > div:first-child, .opt-row:has(> input[type="checkbox"]) > div:first-child { flex: 1 1 0; min-width: 0; padding-right: 12px; }
-    .opt-col { flex-direction: column; align-items: stretch; }
+    .opt-row-check > div:first-child, .opt-row:has(> input[type="checkbox"]) > div:first-child { flex: 1 1 0; min-width: 0; padding-right: 10px; }
+    .opt-col { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
     .opt-col > div:first-child { flex: 0 0 auto; width: 100%; }
-    .opt-title { font-weight: 600; margin: 0; }
-    .opt-caption { font-size: 12px; color: var(--sub-text); margin: 2px 0 0; }
+    .opt-title { font-weight: 600; margin: 0; display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; white-space: nowrap; }
+    .opt-caption { font-size: 12px; color: var(--sub-text); margin: 2px 0 0; line-height: 1.35; }
     input[type="text"], input[type="password"], input[type="number"], select, textarea {
       background: var(--sub-bg); color: var(--text); border: 1px solid var(--line);
-      border-radius: 6px; padding: 6px 10px; font-size: 13px;
+      border-radius: 6px; padding: 6px 9px; font-size: 13px;
     }
-    input[type="text"], input[type="password"] { width: 240px; }
+    input[type="text"], input[type="password"] { width: 215px; }
     input[type="number"] { width: 90px; }
-    select { min-width: 210px; }
-    textarea { width: 100%; height: 70px; margin-top: 6px; }
-    .key-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    select { min-width: 220px; max-width: 320px; }
+    textarea { width: 100%; height: 64px; margin-top: 6px; }
+    .key-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; flex-shrink: 0; }
+    .key-wrap select { width: 235px; min-width: 225px; max-width: 245px; }
+    .key-wrap-full { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; width: 100%; }
+    .key-wrap-full input { flex: 1 1 0; min-width: 0; width: auto !important; }
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; padding: 0 14px; }
+      .sidebar { width: 100%; position: static; }
+      .opt-row { flex-wrap: wrap; }
+      .key-wrap, .key-wrap-full { flex-wrap: wrap; }
+    }
     .eye-btn {
       background: var(--sub-bg); border: 1px solid var(--line); color: var(--text);
       border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 12px;
     }
     .eye-btn:hover { border-color: var(--highlight); }
     .link-pill {
-      display: inline-block; font-size: 11px; font-weight: 600; color: var(--highlight);
+      display: inline-block; white-space: nowrap; font-size: 11px; font-weight: 600; color: var(--highlight);
       text-decoration: none; padding: 2px 7px; border-radius: 999px; background: var(--highlight-bg);
     }
     .link-pill:hover { text-decoration: underline; }
-    .tag-free { background: #d1fae5; color: #065f46; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px; margin-left: 6px; }
-    .tag-opt { background: var(--line); color: var(--sub-text); font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; margin-left: 6px; }
+    .tag-free { display: inline-block; white-space: nowrap; flex-shrink: 0; background: #d1fae5; color: #065f46; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+    .tag-opt { display: inline-block; white-space: nowrap; flex-shrink: 0; background: var(--line); color: var(--sub-text); font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
 
     .radio-group { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 6px; }
     .radio-card { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: var(--sub-bg); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
@@ -112,6 +122,7 @@
       <a class="nav-item active" href="#apikeys" data-sec="apikeys">🔑 Multi-API Keys</a>
       <a class="nav-item" href="#guide" data-sec="guide">📖 API Setup Guide</a>
       <a class="nav-item" href="#general" data-sec="general">🌐 Translate Engine</a>
+      <a class="nav-item" href="#voicemic" data-sec="voicemic">🎤 Voice Mic</a>
       <a class="nav-item" href="#quillbot" data-sec="quillbot">✨ QuillBot &amp; Grammar</a>
       <a class="nav-item" href="#webpage" data-sec="webpage">🖱 Web Page Behavior</a>
       <a class="nav-item" href="#offline" data-sec="offline">⚡ Local / Offline AI</a>
@@ -261,13 +272,13 @@
           <p class="opt-title">6. Custom OpenAI-Compatible Endpoint <span class="tag-opt">OPTIONAL</span></p>
           <p class="opt-caption">Enter Base URL (e.g. <code>https://api.example.com/v1</code>), API Key, and Model name. No keys pre-filled.</p>
         </div>
-        <div class="key-wrap">
-          <input type="text" id="customApiBaseUrl" placeholder="https://.../v1" autocomplete="off" style="width:210px;" />
-          <input type="password" id="customApiKey" placeholder="sk-..." autocomplete="off" style="width:180px;" />
+        <div class="key-wrap-full">
+          <input type="text" id="customApiBaseUrl" placeholder="https://.../v1" autocomplete="off" />
+          <input type="password" id="customApiKey" placeholder="sk-..." autocomplete="off" />
           <button class="eye-btn" data-toggle="customApiKey" title="Show / Hide">👁</button>
-          <input type="text" id="customApiModel" placeholder="free/deepseek-v4.1-flash-1214" autocomplete="off" style="width:185px;" />
-        <textarea id="customApiModels" placeholder="One model per line for auto-fallback (e.g. free/qwen4-35b-a3b)" style="height:66px;margin-top:8px;"></textarea>
+          <input type="text" id="customApiModel" placeholder="free/deepseek-v4.1-flash-1214" autocomplete="off" />
         </div>
+        <textarea id="customApiModels" placeholder="One model per line for auto-fallback (e.g. free/qwen4-35b-a3b)" style="height:58px;margin-top:6px;"></textarea>
       </div>
 
       <h2 id="guide">📖 Visual API Setup Guide (Step-by-Step)</h2>
@@ -382,6 +393,41 @@
       </div>
 
       <!-- ================================================== -->
+      <!-- SECTION 3B: SIRI-STYLE VOICE MIC                   -->
+      <!-- ================================================== -->
+      <h2 id="voicemic">🎤 Voice Mic (Live Speech-to-Text)</h2>
+      <div class="opt-row">
+        <div><p class="opt-title">Voice Mic Language <span class="tag-free">FREE • LIVE</span></p><p class="opt-caption">Uses free Web Speech API on Chrome/Edge, auto-switches to Groq Whisper / Gemini Audio on Brave.</p></div>
+        <select id="voiceLang">
+          <option value="ta-IN">தமிழ் — Pure Tamil (ta-IN)</option>
+          <option value="en-IN">English / Tanglish (en-IN)</option>
+          <option value="en-US">English US (en-US)</option>
+        </select>
+      </div>
+
+      <div class="opt-row">
+        <div><p class="opt-title">After Stop — Output Action</p><p class="opt-caption">Text types live as you speak. Choose whether to keep as-is or polish with AI on Stop.</p></div>
+        <select id="voiceOutputMode">
+          <option value="ask">Ask Every Time (Keep / Casual / Professional / Short / Tamil)</option>
+          <option value="direct">Keep Live Text Directly (0 AI Tokens — Fastest)</option>
+          <option value="casual">Auto Polish → Casual English</option>
+          <option value="professional">Auto Polish → Professional English</option>
+          <option value="short">Auto Polish → Short &amp; Direct</option>
+          <option value="tamil">Auto Polish → Clean Pure Tamil</option>
+        </select>
+      </div>
+
+      <div class="opt-row">
+        <div><p class="opt-title">Auto-Stop Silence Timer</p><p class="opt-caption">Mic stays active while you speak; stops automatically only after this many seconds of silence.</p></div>
+        <select id="voiceSilenceSec">
+          <option value="15">15 Seconds</option>
+          <option value="30">30 Seconds (Default)</option>
+          <option value="45">45 Seconds</option>
+          <option value="60">60 Seconds</option>
+        </select>
+      </div>
+
+      <!-- ================================================== -->
       <!-- SECTION 4: QUILLBOT & SMART GRAMMAR                -->
       <!-- ================================================== -->
       <h2 id="quillbot">✨ QuillBot Pro &amp; Smart Grammar</h2>
@@ -400,27 +446,6 @@
         <select id="grammarLang">
           <option value="en-GB">English (UK / India — en-GB)</option>
           <option value="en-US">English (US — en-US)</option>
-        </select>
-      </div>
-
-      <div class="opt-row">
-        <div><p class="opt-title">Voice Mic Language (🎤)</p><p class="opt-caption">Free browser speech-to-text (0 AI tokens). Default Pure Tamil (ta-IN).</p></div>
-        <select id="voiceLang">
-          <option value="ta-IN">தமிழ் — Pure Tamil (ta-IN)</option>
-          <option value="en-IN">English / Tanglish (en-IN)</option>
-          <option value="en-US">English US (en-US)</option>
-        </select>
-      </div>
-
-      <div class="opt-row">
-        <div><p class="opt-title">Voice Output Action (🎤)</p><p class="opt-caption">Choose instant direct insert or AI tone conversion (Casual / Professional / Short).</p></div>
-        <select id="voiceOutputMode">
-          <option value="ask">Ask Every Time (Direct / Casual / Professional / Short)</option>
-          <option value="direct">Instant Direct Insert (0 AI Tokens — Fastest)</option>
-          <option value="casual">Auto Convert → Casual English</option>
-          <option value="professional">Auto Convert → Professional English</option>
-          <option value="short">Auto Convert → Short &amp; Direct</option>
-          <option value="tamil">Auto Convert → Clean Pure Tamil</option>
         </select>
       </div>
 

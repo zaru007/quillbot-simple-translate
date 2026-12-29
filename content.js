@@ -56,6 +56,7 @@
     grammarLang: "en-GB",
     voiceLang: "ta-IN",
     voiceOutputMode: "ask",
+    voiceSilenceSec: 30,
     ignoreProperNouns: true,
     hideBrowserSpellcheck: true,
     enableOfflineFallback: true
@@ -261,40 +262,41 @@ ${text}`;
     #btn-left-translate { background: linear-gradient(135deg, #2563eb, #1d4ed8); border-right: 1px solid rgba(255,255,255,0.45); }
     #btn-right-quill { background: linear-gradient(135deg, #10b981, #059669); }
 
-    /* Siri-Style Expanded Listening Mode */
+    /* Compact Siri-Style Listening Mode (Wave on Top + Stop Button Below) */
     #dual-dock.siri-listening {
-      background: linear-gradient(90deg, #0f172a, #1e1b4b, #312e81, #0f172a);
+      border-radius: 14px;
+      background: linear-gradient(160deg, #0f172a, #1e1b4b, #0f172a);
       border-color: rgba(167, 139, 250, 0.9);
-      box-shadow: 0 0 16px rgba(99, 102, 241, 0.65), 0 0 30px rgba(236, 72, 153, 0.4), 0 4px 16px rgba(0, 0, 0, 0.35);
-      animation: siriGlowPulse 1.6s ease-in-out infinite;
+      box-shadow: 0 0 14px rgba(99, 102, 241, 0.55), 0 0 24px rgba(236, 72, 153, 0.35), 0 4px 14px rgba(0, 0, 0, 0.38);
+      animation: siriGlowPulse 1.8s ease-in-out infinite;
     }
     #dual-dock.siri-listening #dock-drag-grip,
     #dual-dock.siri-listening .dock-btn { display: none !important; }
     #dual-dock.siri-listening #siri-wave-bar { display: flex !important; }
     @keyframes siriGlowPulse {
-      0%, 100% { box-shadow: 0 0 14px rgba(56, 189, 248, 0.6), 0 0 26px rgba(168, 85, 247, 0.35); }
-      50%      { box-shadow: 0 0 20px rgba(236, 72, 153, 0.7), 0 0 34px rgba(16, 185, 129, 0.45); }
+      0%, 100% { box-shadow: 0 0 12px rgba(56, 189, 248, 0.55), 0 0 22px rgba(168, 85, 247, 0.3); }
+      50%      { box-shadow: 0 0 16px rgba(236, 72, 153, 0.65), 0 0 28px rgba(16, 185, 129, 0.4); }
     }
     #siri-wave-bar {
-      display: none; align-items: center; gap: 10px;
-      padding: 0 14px; height: 32px; min-width: 220px; max-width: 340px;
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      gap: 5px; padding: 6px 10px 6px; min-width: 96px;
       color: #f8fafc; cursor: pointer; user-select: none;
     }
-    .siri-waves { display: flex; align-items: center; gap: 3px; height: 22px; flex-shrink: 0; }
+    .siri-waves { display: flex; align-items: center; justify-content: center; gap: 3px; height: 22px; flex-shrink: 0; }
     .siri-waves span {
       width: 3px; height: 3px; border-radius: 99px; opacity: 0.35;
       background: linear-gradient(to top, #38bdf8, #818cf8, #ec4899, #34d399);
       transition: height 0.055s ease-out, opacity 0.08s ease;
       will-change: height, opacity;
     }
-    #siri-live-text {
-      flex: 1; font-size: 12px; font-weight: 600; white-space: nowrap;
-      overflow: hidden; text-overflow: ellipsis; color: #e0e7ff;
+    .siri-stop-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      width: 100%; border: none; border-radius: 999px;
+      padding: 2px 10px; font-size: 10.5px; font-weight: 700;
+      background: rgba(239, 68, 68, 0.92); color: #ffffff; cursor: pointer;
+      transition: filter 0.12s ease;
     }
-    .siri-stop-tag {
-      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
-      background: rgba(239, 68, 68, 0.85); color: #fff; flex-shrink: 0;
-    }
+    .siri-stop-btn:hover { filter: brightness(1.12); }
 
     /* Voice Tone Picker Popup */
     #voice-tone-popup {
@@ -424,7 +426,7 @@ ${text}`;
 
   const dock = document.createElement("div");
   dock.id = "dual-dock";
-  dock.innerHTML = `<div id="dock-drag-grip" title="Drag to move">⋮⋮</div><button id="btn-voice-mic" class="dock-btn" title="Voice Input (Tamil / Tanglish / English)">🎤</button><button id="btn-left-translate" class="dock-btn" title="Simple Translate">T</button><button id="btn-right-quill" class="dock-btn" title="QuillBot Pro">Q<span id="quill-error-dot"></span></button><div id="siri-wave-bar" title="Click to Stop & Insert"><div class="siri-waves"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><span id="siri-live-text">Listening…</span><span class="siri-stop-tag">■ Stop</span></div>`;
+  dock.innerHTML = `<div id="dock-drag-grip" title="Drag to move">⋮⋮</div><button id="btn-voice-mic" class="dock-btn" title="Voice Input (Tamil / Tanglish / English)">🎤</button><button id="btn-left-translate" class="dock-btn" title="Simple Translate">T</button><button id="btn-right-quill" class="dock-btn" title="QuillBot Pro">Q<span id="quill-error-dot"></span></button><div id="siri-wave-bar" title="Click to Stop"><div class="siri-waves"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><button type="button" id="btn-siri-stop" class="siri-stop-btn" title="Stop Voice Input">■ Stop</button></div>`;
   root.appendChild(dock);
 
   const dockDragGrip = dock.querySelector("#dock-drag-grip");
@@ -432,7 +434,7 @@ ${text}`;
   const btnLeftTranslate = dock.querySelector("#btn-left-translate");
   const btnRightQuill = dock.querySelector("#btn-right-quill");
   const siriWaveBar = dock.querySelector("#siri-wave-bar");
-  const siriLiveText = dock.querySelector("#siri-live-text");
+  const btnSiriStop = dock.querySelector("#btn-siri-stop");
   const errorDot = dock.querySelector("#quill-error-dot");
 
   const voiceTonePopup = document.createElement("div");
@@ -720,25 +722,64 @@ ${text}`;
     snapDockBesidePanel(el);
   }
 
+  function getVisualComposerRect(el) {
+    const base = el.getBoundingClientRect();
+    if (!base || base.width === 0 || base.height === 0) return base;
+
+    let best = base;
+    let cur = el.parentElement;
+    const STOP_TAGS = new Set(["BODY", "HTML", "MAIN", "ARTICLE", "SECTION", "HEADER", "FOOTER", "NAV"]);
+
+    for (let depth = 0; depth < 7 && cur && !STOP_TAGS.has(cur.tagName); depth++, cur = cur.parentElement) {
+      const role = (cur.getAttribute("role") || "").toLowerCase();
+      if (role === "main" || role === "navigation" || role === "dialog") break;
+
+      const r = cur.getBoundingClientRect();
+      if (!r || r.width === 0 || r.height === 0) continue;
+      // Ignore full-page wrappers / huge chat containers
+      if (r.width > window.innerWidth * 0.92) continue;
+      if (r.height > Math.min(window.innerHeight * 0.62, Math.max(440, base.height + 300))) continue;
+
+      const cs = window.getComputedStyle(cur);
+      const bg = cs.backgroundColor || "";
+      const hasBg = bg && bg !== "transparent" && bg !== "rgba(0, 0, 0, 0)";
+      const hasBorder = (parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== "none")
+        || (parseFloat(cs.borderRightWidth) > 0 && cs.borderRightStyle !== "none");
+      const hasRadius = parseFloat(cs.borderTopLeftRadius) >= 8 || parseFloat(cs.borderBottomRightRadius) >= 8;
+      const hasShadow = cs.boxShadow && cs.boxShadow !== "none";
+      const tag = cur.tagName.toLowerCase();
+      const cls = typeof cur.className === "string" ? cur.className.toLowerCase() : "";
+      const isComposerHint = tag === "form" || tag.includes("input") || tag.includes("textarea")
+        || /composer|input-area|prompt|text-input|chat-input|editor-box/.test(cls);
+
+      if ((hasBg && hasRadius) || hasBorder || hasShadow || isComposerHint) {
+        if (r.width >= best.width && r.height >= best.height) {
+          best = r;
+        }
+      }
+    }
+    return best;
+  }
+
   function positionDockForEditable(el) {
-    const rect = el.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
+    const rect = getVisualComposerRect(el);
+    if (!rect || rect.width === 0 || rect.height === 0) return;
     dock.style.display = "flex";
     if (dockUserMoved) return; // Keep user's custom dragged position!
 
     const dockW = dock.offsetWidth || 116;
     const dockH = dock.offsetHeight || 32;
 
-    // 1. Default: Outer Right-Center beside the text box (zero overlap inside text box)
-    let x = rect.right + 10;
+    // 1. Default: Strictly OUTSIDE right-center of the visual text box / composer
+    let x = rect.right + 12;
     let y = rect.top + (rect.height / 2) - (dockH / 2);
 
-    // 2. Fallback: If not enough space on the right, place at Top-Center above the text box
+    // 2. Fallback: If not enough room on the right, sit strictly ABOVE at Top-Center
     if (x + dockW > window.innerWidth - 10) {
       x = Math.max(10, Math.min(window.innerWidth - dockW - 10, rect.left + (rect.width / 2) - (dockW / 2)));
-      y = rect.top - dockH - 8;
+      y = rect.top - dockH - 10;
       if (y < 8) {
-        y = Math.min(window.innerHeight - dockH - 8, rect.bottom + 8);
+        y = Math.min(window.innerHeight - dockH - 8, rect.bottom + 10);
       }
     } else {
       y = Math.max(8, Math.min(window.innerHeight - dockH - 8, y));
@@ -1359,7 +1400,7 @@ ${text}`;
   // - Auto-fallback to Groq Whisper / Gemini Audio on Brave Browser!
   // =========================================================
   const siriWaveBars = Array.from(siriWaveBar.querySelectorAll(".siri-waves span"));
-  const SILENCE_AUTO_STOP_MS = 30000; // 30 seconds of silence before auto-stop
+  function getSilenceAutoStopMs() { return Math.max(10, Number(settings.voiceSilenceSec) || 30) * 1000; }
   const WHISPER_PAUSE_FLUSH_MS = 1050; // Flush speech phrase after ~1s natural pause
   const WHISPER_MAX_CHUNK_MS = 6500;   // Also flush every 6.5s during continuous talking
 
@@ -1410,8 +1451,9 @@ ${text}`;
     if (active) {
       dock.style.display = "flex";
       resetWaveBarsFlat();
-      const code = (settings.voiceLang || "ta-IN").startsWith("ta") ? "TA" : "EN";
-      siriLiveText.textContent = `Speak (${code})…`;
+      if (activeEditable && document.contains(activeEditable) && !dockUserMoved) {
+        positionDockForEditable(activeEditable);
+      }
       clampDockInViewport();
     } else {
       resetWaveBarsFlat();
@@ -1497,7 +1539,6 @@ ${text}`;
     voiceLastActivity = Date.now();
     insertVoiceTextIntoEditable(voiceTargetEl, clean);
     voiceSessionText = voiceSessionText ? `${voiceSessionText} ${clean}` : clean;
-    siriLiveText.textContent = clean.length > 26 ? "…" + clean.slice(-26) : clean;
   }
 
   function runVoiceRewriteAndReplace(rawText, mode, targetEl, previewEl) {
@@ -1675,7 +1716,6 @@ ${text}`;
         }
 
         pendingWhisperCount++;
-        if (isVoiceListening) siriLiveText.textContent = "Typing…";
         try {
           const b64 = await blobToBase64(blob);
           safeSendMessage(
@@ -1769,7 +1809,7 @@ ${text}`;
       }
 
       // 30-second continuous silence auto-stop
-      if (now - voiceLastActivity >= SILENCE_AUTO_STOP_MS) {
+      if (now - voiceLastActivity >= getSilenceAutoStopMs()) {
         stopVoiceCapture(false);
         return;
       }
@@ -1787,8 +1827,6 @@ ${text}`;
       try { voiceRecognition.onend = null; voiceRecognition.onerror = null; voiceRecognition.stop(); } catch {}
       voiceRecognition = null;
     }
-    const code = (settings.voiceLang || "ta-IN").startsWith("ta") ? "TA" : "EN";
-    siriLiveText.textContent = `Speak (${code} • AI)…`;
   }
 
   function startWebSpeechEngine() {
@@ -1818,10 +1856,6 @@ ${text}`;
           interim += piece;
         }
       }
-      if (interim.trim()) {
-        const show = interim.trim();
-        siriLiveText.textContent = show.length > 26 ? "…" + show.slice(-26) : show;
-      }
     };
 
     rec.onerror = (ev) => {
@@ -1843,7 +1877,7 @@ ${text}`;
       voiceRecognition = null;
       if (!isVoiceListening || voiceMode !== "webspeech") return;
       // Chrome stops SpeechRecognition internally after ~8s pause; auto-restart until 30s silence or manual Stop!
-      if (Date.now() - voiceLastActivity < SILENCE_AUTO_STOP_MS) {
+      if (Date.now() - voiceLastActivity < getSilenceAutoStopMs()) {
         try { startWebSpeechEngine(); } catch { switchToWhisperLiveMode(); }
       } else {
         stopVoiceCapture(false);
@@ -1941,6 +1975,13 @@ ${text}`;
     e.preventDefault(); e.stopPropagation();
     stopVoiceCapture(false);
   });
+
+  if (btnSiriStop) {
+    btnSiriStop.addEventListener("mousedown", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      stopVoiceCapture(false);
+    });
+  }
 
   btnLeftTranslate.addEventListener("mousedown", (e) => {
     e.preventDefault(); e.stopPropagation();

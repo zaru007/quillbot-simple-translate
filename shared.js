@@ -67,6 +67,7 @@ const DEFAULT_SETTINGS = {
   grammarLang: "en-GB",
   voiceLang: "ta-IN",
   voiceOutputMode: "ask",
+  voiceSilenceSec: 30,
   ignoreProperNouns: true,
   hideBrowserSpellcheck: true,
   enableOfflineFallback: true,

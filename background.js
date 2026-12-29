@@ -150,6 +150,7 @@ async function getSettings() {
     grammarLang: "en-GB",
     voiceLang: "ta-IN",
     voiceOutputMode: "ask",
+    voiceSilenceSec: 30,
     ignoreProperNouns: true,
     enableOfflineFallback: true,
     ignoredWords: []

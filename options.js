@@ -55,7 +55,7 @@ const FIELD_IDS = [
   "deeplApiKey", "targetLang", "secondTargetLang", "ifShowCandidate",
   "whenSelectText", "ifChangeSecondLangOnPage", "ifOnlyTranslateWhenModifierKeyPressed",
   "modifierKey", "isDisabledInTextFields", "isDisabledInCodeElement", "disableUrlList",
-  "grammarEngine", "grammarLang", "voiceLang", "voiceOutputMode", "ignoreProperNouns", "hideBrowserSpellcheck",
+  "grammarEngine", "grammarLang", "voiceLang", "voiceOutputMode", "voiceSilenceSec", "ignoreProperNouns", "hideBrowserSpellcheck",
   "quillEnabled", "autoGrammarCheck", "autoScanFreeOnly",
   "enableOfflineFallback", "useOllamaOfflineFallback", "ollamaUrl", "ollamaModel",
   "theme", "panelWidth", "panelHeight", "fontSize"
