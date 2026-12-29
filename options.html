@@ -397,7 +397,23 @@
       <!-- ================================================== -->
       <h2 id="voicemic">🎤 Voice Mic (Live Speech-to-Text)</h2>
       <div class="opt-row">
-        <div><p class="opt-title">Voice Mic Language <span class="tag-free">FREE • LIVE</span></p><p class="opt-caption">Uses free Web Speech API on Chrome/Edge, auto-switches to Groq Whisper / Gemini Audio on Brave.</p></div>
+        <div><p class="opt-title">Voice Engine Priority <span class="tag-free">SWITCHABLE</span></p><p class="opt-caption">Default: Brave On-Device (0 Tokens) → Google Gemini Audio → Groq Whisper. Switch which runs first.</p></div>
+        <select id="voiceEngine">
+          <option value="ondevice-first">Brave On-Device First → Gemini → Groq (0 Tokens Default)</option>
+          <option value="ondevice-only">Brave / Local On-Device Only (Strictly 0 AI Tokens)</option>
+          <option value="gemini-first">Google Gemini Audio First → Groq (Best Tamil Accuracy)</option>
+          <option value="groq-first">Groq Whisper First → Gemini (Fastest English/Tanglish)</option>
+          <option value="browser-default">Browser Default Web Speech (Chrome / Edge — 0 Tokens)</option>
+        </select>
+      </div>
+
+      <div class="opt-row opt-row-check">
+        <div><p class="opt-title">Allow Cloud AI Voice Fallback (Gemini → Groq)</p><p class="opt-caption">OFF (Default): Strictly 0 AI tokens spent if On-Device fails on Tamil. ON: Auto-switches to Gemini Audio, then Groq Whisper.</p></div>
+        <input type="checkbox" id="voiceAllowCloudFallback" />
+      </div>
+
+      <div class="opt-row">
+        <div><p class="opt-title">Voice Mic Language <span class="tag-free">FREE • LIVE</span></p><p class="opt-caption">Uses selected engine priority above. Default Pure Tamil (ta-IN).</p></div>
         <select id="voiceLang">
           <option value="ta-IN">தமிழ் — Pure Tamil (ta-IN)</option>
           <option value="en-IN">English / Tanglish (en-IN)</option>

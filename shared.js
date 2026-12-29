@@ -65,6 +65,8 @@ const DEFAULT_SETTINGS = {
   autoScanFreeOnly: false,
   grammarEngine: "hybrid",
   grammarLang: "en-GB",
+  voiceEngine: "ondevice-first",
+  voiceAllowCloudFallback: false,
   voiceLang: "ta-IN",
   voiceOutputMode: "ask",
   voiceSilenceSec: 30,

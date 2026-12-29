@@ -54,6 +54,8 @@
     autoScanFreeOnly: false,
     grammarEngine: "hybrid",
     grammarLang: "en-GB",
+    voiceEngine: "ondevice-first",
+    voiceAllowCloudFallback: false,
     voiceLang: "ta-IN",
     voiceOutputMode: "ask",
     voiceSilenceSec: 30,
@@ -259,6 +261,11 @@ ${text}`;
       border-right: 1px solid rgba(255,255,255,0.45);
       font-size: 13px;
     }
+    #btn-voice-polish {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      border-right: 1px solid rgba(255,255,255,0.45);
+      font-size: 13px;
+    }
     #btn-left-translate { background: linear-gradient(135deg, #2563eb, #1d4ed8); border-right: 1px solid rgba(255,255,255,0.45); }
     #btn-right-quill { background: linear-gradient(135deg, #10b981, #059669); }
 
@@ -301,7 +308,7 @@ ${text}`;
     /* Voice Tone Picker Popup */
     #voice-tone-popup {
       position: fixed; display: none; flex-direction: column; gap: 7px;
-      pointer-events: auto; z-index: 2147483647; width: 320px; max-width: calc(100vw - 20px);
+      pointer-events: auto; z-index: 2147483647; width: 356px; max-width: calc(100vw - 20px);
       background: var(--bg); color: var(--text); border: 1px solid var(--border);
       border-radius: 12px; padding: 10px 12px; box-shadow: var(--shadow);
       font-size: 12px;
@@ -315,9 +322,22 @@ ${text}`;
     .vt-lang-btn:hover { border-color: #6366f1; }
     .vt-preview {
       background: var(--bg-sub); border: 1px solid var(--border); border-radius: 8px;
-      padding: 7px 9px; max-height: 92px; overflow-y: auto; line-height: 1.45;
+      padding: 7px 9px; max-height: 110px; overflow-y: auto; line-height: 1.45;
       white-space: pre-wrap; word-break: break-word; font-size: 12.5px;
     }
+    .vt-textarea {
+      width: 100%; min-height: 76px; max-height: 170px; resize: vertical;
+      background: var(--bg-sub); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 9px; font-size: 12.5px; line-height: 1.45;
+      font-family: inherit; outline: none;
+    }
+    .vt-textarea:focus { border-color: #6366f1; }
+    .vt-status { font-size: 11px; color: var(--text-sub); min-height: 14px; }
+    .vt-status.err { color: #ef4444; }
+    .vt-status.ok { color: #10b981; font-weight: 600; }
+    .vt-row-bottom { display: flex; align-items: center; gap: 5px; justify-content: flex-end; border-top: 1px dashed var(--border); padding-top: 6px; }
+    .vt-chip.copy { background: #334155; }
+    .vt-chip.orig { background: #475569; }
     .vt-actions { display: flex; flex-wrap: wrap; gap: 5px; }
     .vt-chip {
       border: none; border-radius: 7px; padding: 5px 9px; font-size: 11px;
@@ -426,11 +446,12 @@ ${text}`;
 
   const dock = document.createElement("div");
   dock.id = "dual-dock";
-  dock.innerHTML = `<div id="dock-drag-grip" title="Drag to move">⋮⋮</div><button id="btn-voice-mic" class="dock-btn" title="Voice Input (Tamil / Tanglish / English)">🎤</button><button id="btn-left-translate" class="dock-btn" title="Simple Translate">T</button><button id="btn-right-quill" class="dock-btn" title="QuillBot Pro">Q<span id="quill-error-dot"></span></button><div id="siri-wave-bar" title="Click to Stop"><div class="siri-waves"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><button type="button" id="btn-siri-stop" class="siri-stop-btn" title="Stop Voice Input">■ Stop</button></div>`;
+  dock.innerHTML = `<div id="dock-drag-grip" title="Drag to move">⋮⋮</div><button id="btn-voice-mic" class="dock-btn" title="Voice Input (Brave On-Device / Gemini / Groq)">🎤</button><button id="btn-voice-polish" class="dock-btn" title="Tone & Polish (Short / Casual / Professional / Pure Tamil)">✨</button><button id="btn-left-translate" class="dock-btn" title="Simple Translate">T</button><button id="btn-right-quill" class="dock-btn" title="QuillBot Pro">Q<span id="quill-error-dot"></span></button><div id="siri-wave-bar" title="Click to Stop"><div class="siri-waves"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><button type="button" id="btn-siri-stop" class="siri-stop-btn" title="Stop Voice Input">■ Stop</button></div>`;
   root.appendChild(dock);
 
   const dockDragGrip = dock.querySelector("#dock-drag-grip");
   const btnVoiceMic = dock.querySelector("#btn-voice-mic");
+  const btnVoicePolish = dock.querySelector("#btn-voice-polish");
   const btnLeftTranslate = dock.querySelector("#btn-left-translate");
   const btnRightQuill = dock.querySelector("#btn-right-quill");
   const siriWaveBar = dock.querySelector("#siri-wave-bar");
@@ -454,7 +475,7 @@ ${text}`;
     window.addEventListener("mousemove", (e) => {
       if (!dragging) return;
       dockUserMoved = true;
-      const nl = Math.max(6, Math.min(window.innerWidth - (dock.offsetWidth || 116) - 6, ol + (e.clientX - sx)));
+      const nl = Math.max(6, Math.min(window.innerWidth - (dock.offsetWidth || 146) - 6, ol + (e.clientX - sx)));
       const nt = Math.max(6, Math.min(window.innerHeight - 36, ot + (e.clientY - sy)));
       dock.style.left = `${nl}px`;
       dock.style.top = `${nt}px`;
@@ -528,11 +549,11 @@ ${text}`;
     window.addEventListener("mouseup", () => { dragging = false; });
   }
 
-  function closeLocalPanels() {
+  function closeLocalPanels(includeTone = false) {
     tPanel.style.display = "none";
     qPanel.style.display = "none";
     quickFixTip.style.display = "none";
-    voiceTonePopup.style.display = "none";
+    if (includeTone) voiceTonePopup.style.display = "none";
     setDockActive(null);
   }
 
@@ -692,7 +713,7 @@ ${text}`;
   function snapDockBesidePanel(panelEl) {
     if (!panelEl || panelEl.style.display === "none") return;
     const pr = panelEl.getBoundingClientRect();
-    const dockW = dock.offsetWidth || 116;
+    const dockW = dock.offsetWidth || 146;
     dock.style.display = "flex";
     // Prefer right side of the open panel; if not enough room, snap to left side!
     let dl = pr.right + 8;
@@ -712,7 +733,7 @@ ${text}`;
   function positionPanelSmart(el, x, y) {
     el.style.display = "flex";
     const rect = el.getBoundingClientRect();
-    const dockReserve = 126; // Reserve space on right so 🎤|T|Q dock sits cleanly beside panel
+    const dockReserve = 156; // Reserve space on right so 🎤|✨|T|Q dock sits cleanly beside panel
     let left = Math.min(Math.max(10, x - Math.floor(rect.width * 0.35)), window.innerWidth - rect.width - dockReserve);
     if (left < 10) left = 10;
     let top = y + 24;
@@ -767,7 +788,7 @@ ${text}`;
     dock.style.display = "flex";
     if (dockUserMoved) return; // Keep user's custom dragged position!
 
-    const dockW = dock.offsetWidth || 116;
+    const dockW = dock.offsetWidth || 146;
     const dockH = dock.offsetHeight || 32;
 
     // 1. Default: Strictly OUTSIDE right-center of the visual text box / composer
@@ -1380,7 +1401,7 @@ ${text}`;
       currentText = sel;
       lastAnchor = { x: e.clientX, y: e.clientY };
       if (!dockUserMoved) {
-        const dw = dock.offsetWidth || 116;
+        const dw = dock.offsetWidth || 146;
         dock.style.left = `${Math.max(10, Math.min(window.innerWidth - dw - 10, e.clientX + 12))}px`;
         dock.style.top = `${Math.max(10, Math.min(window.innerHeight - 40, e.clientY + 22))}px`;
       }
@@ -1393,23 +1414,28 @@ ${text}`;
   }, true);
 
   // =========================================================
-  // REAL AUDIO-REACTIVE SIRI VOICE ENGINE (🎤 | T | Q)
-  // - Wave bars stay flat when silent, vibrate ONLY on real mic input
-  // - Live streams typed text directly into the active text box as you speak
-  // - 30-second silence auto-stop (keeps listening while you talk)
-  // - Auto-fallback to Groq Whisper / Gemini Audio on Brave Browser!
+  // REAL AUDIO-REACTIVE VOICE ENGINE (⋮⋮ | 🎤 | ✨ | T | Q)
+  // - Switchable Priority: Brave On-Device (0 Tokens) -> Gemini Audio -> Groq Whisper
+  // - Real mic-reactive wave bars (flat when silent, vibrates only when speaking)
+  // - Live text typing into active box + 30s silence timer
+  // - Longer chunking (~1.8s pause / 14s max) for clean Tamil sentences
+  // - Sticky ✨ Tone & Polish popup (editable box, copy-paste support, closes only on ✕)
   // =========================================================
   const siriWaveBars = Array.from(siriWaveBar.querySelectorAll(".siri-waves span"));
   function getSilenceAutoStopMs() { return Math.max(10, Number(settings.voiceSilenceSec) || 30) * 1000; }
-  const WHISPER_PAUSE_FLUSH_MS = 1050; // Flush speech phrase after ~1s natural pause
-  const WHISPER_MAX_CHUNK_MS = 6500;   // Also flush every 6.5s during continuous talking
+  const WHISPER_PAUSE_FLUSH_MS = 1800; // Wait ~1.8s natural pause so Tamil words aren't cut mid-phrase
+  const WHISPER_MAX_CHUNK_MS = 14000;  // Flush every ~14s during continuous speech for fuller context
 
   let isVoiceListening = false;
   let voiceMode = "webspeech"; // "webspeech" | "whisper"
+  let activeCloudPreferred = "gemini"; // "gemini" | "groq"
   let voiceRecognition = null;
   let voiceTargetEl = null;
-  let voiceSessionText = "";   // Total text live-inserted in this session
+  let voiceSessionText = "";
+  let lastVoiceText = "";       // Preserved so clicking ✨ anytime re-opens last dictated text
+  let lastToneOriginalText = "";
   let voiceLastActivity = 0;
+  let onDeviceActive = false;
 
   // Real Mic Visualizer (Web Audio API)
   let micStream = null;
@@ -1417,7 +1443,7 @@ ${text}`;
   let analyserNode = null;
   let waveRafId = null;
 
-  // Brave / Whisper Live Chunked Recorder
+  // Cloud AI Live Chunked Recorder
   let activeRecorder = null;
   let recorderChunks = [];
   let recorderStartedAt = 0;
@@ -1539,58 +1565,38 @@ ${text}`;
     voiceLastActivity = Date.now();
     insertVoiceTextIntoEditable(voiceTargetEl, clean);
     voiceSessionText = voiceSessionText ? `${voiceSessionText} ${clean}` : clean;
+    lastVoiceText = voiceSessionText;
   }
 
-  function runVoiceRewriteAndReplace(rawText, mode, targetEl, previewEl) {
+  function runVoiceRewriteAndReplace(rawText, mode, targetEl, onStatus) {
     if (mode === "KEEP") {
       voiceTonePopup.style.display = "none";
       return;
     }
-    if (previewEl) previewEl.textContent = `Converting (${mode})…`;
+    if (onStatus) onStatus(`Converting (${mode})…`, "");
     safeSendMessage(
       { type: "QUILL_ACTION", action: "VOICE_REWRITE", text: rawText, mode },
       (res) => {
         const out = (res && res.ok && res.data?.output) ? res.data.output.trim() : "";
         if (out) {
-          replaceLastDictatedText(targetEl, rawText, out);
-          voiceTonePopup.style.display = "none";
-          if (settings.quillEnabled && settings.autoGrammarCheck && targetEl) {
-            scheduleAutoGrammar(targetEl, false);
+          if (onStatus) {
+            onStatus(`Done (${mode}${res.data?.provider ? " • " + res.data.provider : ""})`, "ok", out);
+          } else {
+            replaceLastDictatedText(targetEl, rawText, out);
+            lastVoiceText = out;
+            if (settings.quillEnabled && settings.autoGrammarCheck && targetEl) {
+              scheduleAutoGrammar(targetEl, false);
+            }
           }
-        } else if (previewEl) {
-          previewEl.innerHTML = `<span style="color:#ef4444;">${escapeHtml(res?.error || "AI conversion failed.")}</span>`;
+        } else {
+          const msg = res?.error || "AI conversion failed. Check API key in Settings.";
+          if (onStatus) onStatus(msg, "err", null);
         }
       }
     );
   }
 
-  function showVoiceTonePopup(rawText, targetEl, isErrorMsg = false) {
-    const langCode = settings.voiceLang || "ta-IN";
-    const langLabel = langCode === "ta-IN" ? "தமிழ் (TA)" : (langCode === "en-IN" ? "EN/Tanglish" : "EN-US");
-
-    voiceTonePopup.innerHTML = isErrorMsg
-      ? `
-        <div class="vt-head">
-          <div class="vt-title">🎤 Voice Info</div>
-          <button class="vt-chip close" data-mode="KEEP" title="Close">✕</button>
-        </div>
-        <div class="vt-preview" style="color:#f87171;">${escapeHtml(rawText)}</div>
-      `
-      : `
-        <div class="vt-head">
-          <div class="vt-title">🎤 Typed Live — Polish?</div>
-          <button class="vt-lang-btn" id="vt-switch-lang" title="Switch mic language (Tamil / Tanglish)">${escapeHtml(langLabel)} ⇄</button>
-        </div>
-        <div class="vt-preview" id="vt-preview">${escapeHtml(rawText)}</div>
-        <div class="vt-actions">
-          <button class="vt-chip direct" data-mode="KEEP">✓ Keep</button>
-          <button class="vt-chip casual" data-mode="CASUAL">Casual EN</button>
-          <button class="vt-chip prof" data-mode="PROFESSIONAL">Professional EN</button>
-          <button class="vt-chip short" data-mode="SHORT">Short &amp; Direct</button>
-          <button class="vt-chip tamil" data-mode="TAMIL">Pure Tamil</button>
-        </div>
-      `;
-
+  function positionTonePopup() {
     voiceTonePopup.style.display = "flex";
     const dr = dock.getBoundingClientRect();
     const pr = voiceTonePopup.getBoundingClientRect();
@@ -1599,10 +1605,82 @@ ${text}`;
     if (top < 10) top = Math.min(window.innerHeight - pr.height - 10, dr.bottom + 10);
     voiceTonePopup.style.left = `${Math.round(left)}px`;
     voiceTonePopup.style.top = `${Math.round(top)}px`;
+  }
+
+  function showVoiceTonePopup(rawText, targetEl, isErrorMsg = false, customTitle = "") {
+    const langCode = settings.voiceLang || "ta-IN";
+    const langLabel = langCode === "ta-IN" ? "தமிழ் (TA)" : (langCode === "en-IN" ? "EN/Tanglish" : "EN-US");
+    const effectiveTarget = (targetEl && document.contains(targetEl)) ? targetEl : activeEditable;
+
+    if (isErrorMsg) {
+      voiceTonePopup.innerHTML = `
+        <div class="vt-head">
+          <div class="vt-title">${escapeHtml(customTitle || "🎤 Voice Info")}</div>
+          <button class="vt-chip close" data-action="CLOSE" title="Close">✕</button>
+        </div>
+        <div class="vt-preview" style="color:#ef4444;">${escapeHtml(rawText)}</div>
+        <div class="vt-row-bottom">
+          <button class="vt-chip orig" data-action="SETTINGS">⚙ Voice Settings</button>
+          <button class="vt-chip close" data-action="CLOSE">Close</button>
+        </div>
+      `;
+      positionTonePopup();
+      voiceTonePopup.querySelectorAll("button").forEach((b) => {
+        b.addEventListener("mousedown", (ev) => {
+          ev.preventDefault(); ev.stopPropagation();
+          if (b.dataset.action === "SETTINGS") safeSendMessage({ type: "OPEN_OPTIONS" });
+          else voiceTonePopup.style.display = "none";
+        });
+      });
+      return;
+    }
+
+    lastToneOriginalText = String(rawText || "");
+    if (lastToneOriginalText.trim()) lastVoiceText = lastToneOriginalText.trim();
+
+    voiceTonePopup.innerHTML = `
+      <div class="vt-head">
+        <div class="vt-title">${escapeHtml(customTitle || "✨ Tone & Polish")}</div>
+        <div style="display:flex;align-items:center;gap:5px;">
+          <button class="vt-lang-btn" id="vt-switch-lang" title="Switch mic language (Tamil / Tanglish)">${escapeHtml(langLabel)} ⇄</button>
+          <button class="vt-chip close" data-action="CLOSE" title="Close (stays open until clicked)" style="padding:2px 7px;">✕</button>
+        </div>
+      </div>
+      <textarea class="vt-textarea" id="vt-input" placeholder="Paste or type text here, or speak with 🎤..."></textarea>
+      <div class="vt-status" id="vt-status">Stays open until you click ✕ • Edit or paste any text above.</div>
+      <div class="vt-actions">
+        <button class="vt-chip casual" data-mode="CASUAL">Casual EN</button>
+        <button class="vt-chip prof" data-mode="PROFESSIONAL">Professional EN</button>
+        <button class="vt-chip short" data-mode="SHORT">Short &amp; Direct</button>
+        <button class="vt-chip tamil" data-mode="TAMIL">Pure Tamil</button>
+      </div>
+      <div class="vt-row-bottom">
+        <button class="vt-chip orig" data-action="ORIGINAL" title="Restore original text">↺ Original</button>
+        <button class="vt-chip copy" data-action="COPY">📋 Copy</button>
+        <button class="vt-chip direct" data-action="INSERT">✓ Insert / Replace</button>
+      </div>
+    `;
+
+    positionTonePopup();
+
+    const inputEl = voiceTonePopup.querySelector("#vt-input");
+    const statusEl = voiceTonePopup.querySelector("#vt-status");
+    inputEl.value = lastToneOriginalText;
+
+    // Prevent clicks/typing inside textarea from losing focus to page handlers
+    inputEl.addEventListener("mousedown", (ev) => ev.stopPropagation());
+    inputEl.addEventListener("keydown", (ev) => ev.stopPropagation());
+    inputEl.addEventListener("keyup", (ev) => ev.stopPropagation());
+    inputEl.addEventListener("input", (ev) => ev.stopPropagation());
+
+    const setStatus = (msg, cls = "") => {
+      statusEl.textContent = msg;
+      statusEl.className = `vt-status ${cls}`.trim();
+    };
 
     const switchBtn = voiceTonePopup.querySelector("#vt-switch-lang");
     if (switchBtn) {
-      switchBtn.onmousedown = (ev) => {
+      switchBtn.addEventListener("mousedown", (ev) => {
         ev.preventDefault(); ev.stopPropagation();
         const nextLang = settings.voiceLang === "ta-IN" ? "en-IN" : "ta-IN";
         settings.voiceLang = nextLang;
@@ -1610,21 +1688,76 @@ ${text}`;
         if (isContextValid()) {
           try { chrome.storage.sync.set({ voiceLang: nextLang }); } catch {}
         }
-      };
+      });
     }
 
-    const previewEl = voiceTonePopup.querySelector("#vt-preview");
-    voiceTonePopup.querySelectorAll(".vt-chip").forEach((btn) => {
-      btn.onmousedown = (ev) => {
+    voiceTonePopup.querySelectorAll("[data-mode]").forEach((btn) => {
+      btn.addEventListener("mousedown", (ev) => {
         ev.preventDefault(); ev.stopPropagation();
-        runVoiceRewriteAndReplace(rawText, btn.dataset.mode, targetEl, previewEl);
-      };
+        const txt = inputEl.value.trim();
+        if (!txt) {
+          setStatus("Paste or speak some text first.", "err");
+          return;
+        }
+        if (!lastToneOriginalText) lastToneOriginalText = txt;
+        runVoiceRewriteAndReplace(txt, btn.dataset.mode, effectiveTarget, (msg, cls, out) => {
+          setStatus(msg, cls);
+          if (out) {
+            inputEl.value = out;
+            lastVoiceText = out;
+          }
+        });
+      });
+    });
+
+    voiceTonePopup.querySelectorAll("[data-action]").forEach((btn) => {
+      btn.addEventListener("mousedown", (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        const act = btn.dataset.action;
+        if (act === "CLOSE") {
+          voiceTonePopup.style.display = "none";
+          return;
+        }
+        if (act === "ORIGINAL") {
+          if (lastToneOriginalText) {
+            inputEl.value = lastToneOriginalText;
+            setStatus("Restored original text.", "");
+          }
+          return;
+        }
+        if (act === "COPY") {
+          const val = inputEl.value.trim();
+          if (!val) { setStatus("Nothing to copy.", "err"); return; }
+          navigator.clipboard?.writeText(val).then(
+            () => setStatus("Copied to clipboard ✓", "ok"),
+            () => setStatus("Copy failed — select text and press Ctrl+C.", "err")
+          );
+          return;
+        }
+        if (act === "INSERT") {
+          const val = inputEl.value.trim();
+          if (!val) { setStatus("Nothing to insert.", "err"); return; }
+          const t = (effectiveTarget && document.contains(effectiveTarget)) ? effectiveTarget : activeEditable;
+          if (lastToneOriginalText && t && getEditableText(t).includes(lastToneOriginalText.trim())) {
+            replaceLastDictatedText(t, lastToneOriginalText, val);
+          } else {
+            insertVoiceTextIntoEditable(t, val);
+          }
+          lastVoiceText = val;
+          setStatus("Inserted into text box ✓", "ok");
+          voiceTonePopup.style.display = "none";
+          if (settings.quillEnabled && settings.autoGrammarCheck && t) {
+            scheduleAutoGrammar(t, false);
+          }
+        }
+      });
     });
   }
 
   function finishVoiceSession() {
     const captured = voiceSessionText.trim();
     voiceSessionText = "";
+    if (captured) lastVoiceText = captured;
     if (captured && voiceTargetEl && settings.quillEnabled && settings.autoGrammarCheck) {
       scheduleAutoGrammar(voiceTargetEl, false);
     }
@@ -1632,7 +1765,6 @@ ${text}`;
 
     const outMode = settings.voiceOutputMode || "ask";
     if (outMode === "direct") {
-      // Already live-typed into the text box!
       return;
     } else if (outMode === "casual") {
       runVoiceRewriteAndReplace(captured, "CASUAL", voiceTargetEl, null);
@@ -1643,7 +1775,7 @@ ${text}`;
     } else if (outMode === "tamil") {
       runVoiceRewriteAndReplace(captured, "TAMIL", voiceTargetEl, null);
     } else {
-      showVoiceTonePopup(captured, voiceTargetEl, false);
+      showVoiceTonePopup(captured, voiceTargetEl, false, "🎤 Voice Captured — Polish?");
     }
   }
 
@@ -1710,7 +1842,7 @@ ${text}`;
           return;
         }
         const blob = new Blob(chunks, { type: usedMime });
-        if (blob.size < 1200) {
+        if (blob.size < 1600) {
           if (whisperStopRequested && pendingWhisperCount === 0) finishVoiceSession();
           return;
         }
@@ -1719,14 +1851,20 @@ ${text}`;
         try {
           const b64 = await blobToBase64(blob);
           safeSendMessage(
-            { type: "VOICE_TRANSCRIBE", audioBase64: b64, mimeType: usedMime, voiceLang: settings.voiceLang || "ta-IN" },
+            {
+              type: "VOICE_TRANSCRIBE",
+              audioBase64: b64,
+              mimeType: usedMime,
+              voiceLang: settings.voiceLang || "ta-IN",
+              preferredProvider: activeCloudPreferred
+            },
             (res) => {
               pendingWhisperCount = Math.max(0, pendingWhisperCount - 1);
               if (res && res.ok && res.data?.text) {
                 appendLiveSpokenChunk(res.data.text);
               } else if (res && !res.ok && res.error) {
                 stopVoiceCapture(true);
-                showVoiceTonePopup(res.error, voiceTargetEl, true);
+                showVoiceTonePopup(res.error, voiceTargetEl, true, "🎤 Cloud Voice Error");
                 return;
               }
               if (whisperStopRequested && pendingWhisperCount === 0) {
@@ -1766,7 +1904,6 @@ ${text}`;
       analyserNode.getByteTimeDomainData(timeData);
       analyserNode.getByteFrequencyData(freqData);
 
-      // Compute real RMS voice loudness (0.0 to ~0.5)
       let sumSq = 0;
       for (let i = 0; i < timeData.length; i++) {
         const norm = (timeData[i] - 128) / 128;
@@ -1778,7 +1915,6 @@ ${text}`;
 
       if (isSpeakingNow) {
         voiceLastActivity = now;
-        // Drive each wave bar from real mic frequency bins
         for (let i = 0; i < barCount; i++) {
           const binIdx = Math.min(freqData.length - 1, Math.floor((i + 1) * (freqData.length / (barCount + 3))));
           const binVal = freqData[binIdx] / 255;
@@ -1788,27 +1924,21 @@ ${text}`;
           siriWaveBars[i].style.opacity = String(Math.min(1, 0.55 + level * 0.45));
         }
 
-        // In Whisper live mode (Brave fallback), start chunk recording when user speaks
         if (voiceMode === "whisper") {
           lastSpeechInChunkAt = now;
           if (!activeRecorder) {
             startWhisperChunkRecorder();
           } else if (now - recorderStartedAt >= WHISPER_MAX_CHUNK_MS) {
-            // Flush periodically during long continuous speech so text appears live!
             flushWhisperChunkRecorder();
           }
         }
       } else {
-        // Completely silent -> keep bars FLAT & STILL!
         resetWaveBarsFlat();
-
-        // In Whisper live mode, flush phrase after ~1.05s of natural pause
         if (voiceMode === "whisper" && activeRecorder && speechDetectedInChunk && (now - lastSpeechInChunkAt >= WHISPER_PAUSE_FLUSH_MS)) {
           flushWhisperChunkRecorder();
         }
       }
 
-      // 30-second continuous silence auto-stop
       if (now - voiceLastActivity >= getSilenceAutoStopMs()) {
         stopVoiceCapture(false);
         return;
@@ -1820,6 +1950,30 @@ ${text}`;
     waveRafId = requestAnimationFrame(tick);
   }
 
+  function handleLocalSpeechUnavailable(reasonMsg) {
+    const engine = settings.voiceEngine || "ondevice-first";
+    const allowCloud = Boolean(settings.voiceAllowCloudFallback);
+
+    if (engine === "ondevice-first" && allowCloud) {
+      activeCloudPreferred = "gemini"; // Default cloud fallback order: Gemini -> Groq
+      switchToWhisperLiveMode();
+      return;
+    }
+    if (engine === "browser-default" && allowCloud) {
+      activeCloudPreferred = "gemini";
+      switchToWhisperLiveMode();
+      return;
+    }
+
+    stopVoiceCapture(true);
+    showVoiceTonePopup(
+      reasonMsg + "\n\nStrictly 0 AI tokens were used. You can:\n• Switch Voice Language to EN/Tanglish for Brave On-Device\n• Enable "Allow Cloud AI Voice Fallback (Gemini → Groq)" in ⚙ Settings → Voice Mic\n• Or use Win + H (Windows 11 Voice Typing) / Chrome / Edge.",
+      voiceTargetEl,
+      true,
+      "🎤 On-Device Speech Unavailable"
+    );
+  }
+
   function switchToWhisperLiveMode() {
     if (!isVoiceListening || voiceMode === "whisper") return;
     voiceMode = "whisper";
@@ -1829,31 +1983,60 @@ ${text}`;
     }
   }
 
-  function startWebSpeechEngine() {
+  async function startWebSpeechEngine(forceLocal) {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
-      switchToWhisperLiveMode();
+      handleLocalSpeechUnavailable("This browser does not support Web Speech API.");
       return;
     }
 
+    const lang = settings.voiceLang || "ta-IN";
+    onDeviceActive = Boolean(forceLocal);
+
+    // Brave 1.100+/1.102+ & Chrome 139+ On-Device Speech API check + install flow
+    if (forceLocal && typeof SR.available === "function") {
+      try {
+        const status = await SR.available({ langs: [lang], processLocally: true });
+        if (status === "unavailable") {
+          handleLocalSpeechUnavailable(`Brave/browser On-Device speech model is not available for "${lang}" yet.`);
+          return;
+        }
+        if ((status === "downloadable" || status === "downloading") && typeof SR.install === "function") {
+          try {
+            const installed = await SR.install({ langs: [lang], processLocally: true });
+            if (!installed) {
+              handleLocalSpeechUnavailable(`On-Device speech model download for "${lang}" was cancelled or failed.`);
+              return;
+            }
+          } catch {
+            handleLocalSpeechUnavailable(`Could not install On-Device speech model for "${lang}". Check brave://settings/privacy.`);
+            return;
+          }
+        }
+      } catch {
+        // Proceed to instantiate SpeechRecognition directly if available() throws
+      }
+    }
+
+    if (!isVoiceListening) return;
+
     const rec = new SR();
     voiceRecognition = rec;
-    rec.lang = settings.voiceLang || "ta-IN";
+    rec.lang = lang;
     rec.continuous = true;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
+    if (forceLocal) {
+      try { rec.processLocally = true; } catch {}
+    }
 
     rec.onresult = (event) => {
       if (!isVoiceListening) return;
       voiceLastActivity = Date.now();
-      let interim = "";
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const piece = event.results[i][0]?.transcript || "";
         if (event.results[i].isFinal) {
-          // Immediately type finalized phrase LIVE into the text box!
           appendLiveSpokenChunk(piece);
-        } else {
-          interim += piece;
         }
       }
     };
@@ -1865,20 +2048,19 @@ ${text}`;
         showVoiceTonePopup("Microphone permission blocked. Click the lock/tune icon in your browser address bar and allow Microphone.", voiceTargetEl, true);
         return;
       }
-      // Brave Browser blocks Google Speech API and throws "network" / "service-not-allowed" immediately -> seamless switch to Groq Whisper!
-      if (err === "network" || err === "service-not-allowed" || err === "language-not-supported") {
-        switchToWhisperLiveMode();
+      if (err === "network" || err === "service-not-allowed" || err === "language-not-supported" || err === "language-unavailable") {
+        handleLocalSpeechUnavailable(`On-Device / browser speech error (${err}) for "${lang}".`);
         return;
       }
-      // Ignore "no-speech" — keep listening until 30s silence!
     };
 
     rec.onend = () => {
       voiceRecognition = null;
       if (!isVoiceListening || voiceMode !== "webspeech") return;
-      // Chrome stops SpeechRecognition internally after ~8s pause; auto-restart until 30s silence or manual Stop!
       if (Date.now() - voiceLastActivity < getSilenceAutoStopMs()) {
-        try { startWebSpeechEngine(); } catch { switchToWhisperLiveMode(); }
+        try { startWebSpeechEngine(onDeviceActive); } catch {
+          handleLocalSpeechUnavailable("Could not restart On-Device speech recognition.");
+        }
       } else {
         stopVoiceCapture(false);
       }
@@ -1886,8 +2068,8 @@ ${text}`;
 
     try {
       rec.start();
-    } catch {
-      switchToWhisperLiveMode();
+    } catch (e) {
+      handleLocalSpeechUnavailable(`Could not start On-Device speech recognition for "${lang}".`);
     }
   }
 
@@ -1913,7 +2095,6 @@ ${text}`;
       if (hadActiveChunk) {
         flushWhisperChunkRecorder();
       }
-      // Delay mic stream teardown slightly so final chunk finishes encoding
       setTimeout(() => cleanupMicAudio(), 350);
     } else {
       whisperStopRequested = false;
@@ -1923,17 +2104,20 @@ ${text}`;
   }
 
   async function startVoiceCapture() {
-    closeLocalPanels();
+    closeLocalPanels(true);
     voiceTargetEl = (activeEditable && document.contains(activeEditable)) ? activeEditable : findVisibleEditable();
     voiceSessionText = "";
     voiceLastActivity = Date.now();
     whisperStopRequested = false;
     pendingWhisperCount = 0;
-    voiceMode = "webspeech";
+
+    const engine = settings.voiceEngine || "ondevice-first";
+    activeCloudPreferred = engine === "groq-first" ? "groq" : "gemini";
+    voiceMode = (engine === "gemini-first" || engine === "groq-first") ? "whisper" : "webspeech";
 
     setSiriListeningUI(true);
 
-    // 1. Open real microphone stream for genuine voice-reactive wave bars (+ Whisper fallback)
+    // 1. Open real microphone stream for genuine voice-reactive wave bars (+ Cloud AI chunking)
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       try {
         micStream = await navigator.mediaDevices.getUserMedia({
@@ -1954,21 +2138,37 @@ ${text}`;
           source.connect(analyserNode);
           startRealAudioVisualizerLoop();
         }
-      } catch (err) {
+      } catch {
         setSiriListeningUI(false);
         showVoiceTonePopup("Microphone access denied. Please allow Microphone permission for this site in your browser address bar.", voiceTargetEl, true);
         return;
       }
     }
 
-    // 2. Start Free Web Speech API first; auto-switches to Groq Whisper live mode on Brave!
-    startWebSpeechEngine();
+    // 2. Launch selected priority engine
+    if (engine === "gemini-first" || engine === "groq-first") {
+      return; // Visualizer loop drives live Gemini/Groq chunk recording when user speaks
+    }
+    const forceLocal = (engine === "ondevice-first" || engine === "ondevice-only");
+    startWebSpeechEngine(forceLocal);
   }
 
   btnVoiceMic.addEventListener("mousedown", (e) => {
     e.preventDefault(); e.stopPropagation();
     if (isVoiceListening) stopVoiceCapture(false);
     else startVoiceCapture();
+  });
+
+  btnVoicePolish.addEventListener("mousedown", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (voiceTonePopup.style.display === "flex") {
+      voiceTonePopup.style.display = "none";
+      return;
+    }
+    const selected = getSelectedTextAnywhere();
+    const boxTxt = activeEditable && document.contains(activeEditable) ? getEditableText(activeEditable).trim() : "";
+    const seedText = selected || lastVoiceText || boxTxt || "";
+    showVoiceTonePopup(seedText, activeEditable, false, "✨ Tone & Polish");
   });
 
   siriWaveBar.addEventListener("mousedown", (e) => {
@@ -2001,9 +2201,10 @@ ${text}`;
 
   document.addEventListener("mousedown", (e) => {
     if (e.composedPath && e.composedPath().includes(host)) return;
-    closeLocalPanels();
+    const toneOpen = voiceTonePopup.style.display === "flex";
+    closeLocalPanels(false); // Keep Tone & Polish popup sticky until user clicks ✕!
     closeOtherFrames();
-    if (!isEditable(e.target) && !isVoiceListening) dock.style.display = "none";
+    if (!isEditable(e.target) && !isVoiceListening && !toneOpen) dock.style.display = "none";
   }, true);
 
   if (isContextValid()) try { chrome.runtime.onMessage.addListener((msg) => { if (!isContextValid()) return;

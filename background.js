@@ -148,6 +148,8 @@ async function getSettings() {
     autoScanFreeOnly: false,
     grammarEngine: "hybrid",
     grammarLang: "en-GB",
+    voiceEngine: "ondevice-first",
+    voiceAllowCloudFallback: false,
     voiceLang: "ta-IN",
     voiceOutputMode: "ask",
     voiceSilenceSec: 30,
@@ -1337,48 +1339,26 @@ function cleanWhisperArtifacts(text) {
   return t;
 }
 
-async function handleVoiceTranscribe(audioBase64, mimeType, voiceLang) {
-  const settings = await getSettings();
-  const cleanMime = (mimeType || "audio/webm").split(";")[0].trim();
-  const ext = cleanMime.includes("mp4") ? "m4a" : (cleanMime.includes("ogg") ? "ogg" : "webm");
-  const isoLang = (voiceLang || settings.voiceLang || "ta-IN").split("-")[0].toLowerCase();
-
-  const groqKey = (settings.groqApiKey || "").trim();
+async function transcribeViaGeminiAudio(audioBase64, cleanMime, isoLang, settings) {
   const geminiKey = (settings.geminiApiKey || "").trim();
+  if (!geminiKey) throw new Error("Gemini API key not set");
 
-  // 1. Groq Whisper Large v3 Turbo (FREE, ~0.3s, accurate for Tamil/Tanglish/English!)
-  if (groqKey) {
-    try {
-      const bytes = base64ToUint8Array(audioBase64);
-      const blob = new Blob([bytes], { type: cleanMime });
-      const form = new FormData();
-      form.append("file", blob, `speech.${ext}`);
-      form.append("model", "whisper-large-v3-turbo");
-      form.append("response_format", "json");
-      form.append("temperature", "0");
-      if (isoLang === "ta" || isoLang === "en") form.append("language", isoLang);
+  const primary = (settings.geminiModel || "gemini-flash-latest").trim();
+  const candidates = [
+    primary,
+    cachedWorkingGeminiModel,
+    "gemini-flash-latest",
+    "gemini-flash-lite-latest",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite"
+  ].filter((m, i, a) => m && !GEMINI_SKIP_MODELS.test(m) && a.indexOf(m) === i);
 
-      const res = await fetchTextWithTimeout("https://api.groq.com/openai/v1/audio/transcriptions", {
-        method: "POST",
-        headers: { "Authorization": `Bearer ${groqKey}` },
-        body: form
-      }, 10000);
-      if (res.ok) {
-        const data = JSON.parse(res.text);
-        return { text: cleanWhisperArtifacts(data.text), engine: "Groq Whisper" };
-      }
-    } catch (e) {
-      // Fall through to Gemini
-    }
-  }
+  const langHint = isoLang === "ta"
+    ? "Transcribe the spoken Tamil speech accurately into clean, natural Tamil Unicode script (preserve any clearly spoken English technical terms or names). Match spoken Tamil words accurately — do not guess unrelated words. If there is only silence or background noise, return an empty string. Return ONLY the transcription with no quotes or notes."
+    : "Transcribe the spoken audio accurately with proper punctuation. If there is only silence or background noise, return an empty string. Return ONLY the transcription with no quotes or notes.";
 
-  // 2. Google Gemini Multimodal Audio fallback (FREE!)
-  if (geminiKey) {
-    const model = (settings.geminiModel || "gemini-flash-latest").trim();
+  const runModel = async (model) => {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
-    const langHint = isoLang === "ta"
-      ? "Transcribe the spoken Tamil (or Tanglish) audio accurately into Tamil script. If there is only silence or noise, return an empty string. Return ONLY the transcription."
-      : "Transcribe the spoken audio accurately. If there is only silence or noise, return an empty string. Return ONLY the transcription.";
     const payload = {
       contents: [{
         role: "user",
@@ -1387,22 +1367,106 @@ async function handleVoiceTranscribe(audioBase64, mimeType, voiceLang) {
           { inline_data: { mime_type: cleanMime, data: audioBase64 } }
         ]
       }],
-      generationConfig: { temperature: 0, maxOutputTokens: 300 }
+      generationConfig: { temperature: 0, maxOutputTokens: 1024 }
     };
     const res = await fetchTextWithTimeout(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
-    }, 12000);
-    if (res.ok) {
-      const data = JSON.parse(res.text);
-      const parts = data.candidates?.[0]?.content?.parts || [];
-      const txt = parts.filter(p => !p.thought && p.text).map(p => p.text).join("").trim();
-      return { text: cleanWhisperArtifacts(txt), engine: "Gemini Audio" };
+    }, 15000);
+    if (res.status === 429) setCooldown("gemini", 60000);
+    if (!res.ok) {
+      const err = new Error(`Gemini Audio ${res.status} (${model}): ${res.text.slice(0, 120)}`);
+      err.status = res.status;
+      throw err;
+    }
+    const data = JSON.parse(res.text);
+    const parts = data.candidates?.[0]?.content?.parts || [];
+    const txt = parts.filter(p => !p.thought && p.text).map(p => p.text).join("").trim();
+    cachedWorkingGeminiModel = model;
+    return { text: cleanWhisperArtifacts(txt), engine: `Gemini Audio (${model})` };
+  };
+
+  let lastErr = null;
+  for (const m of candidates) {
+    try {
+      return await runModel(m);
+    } catch (e) {
+      lastErr = e;
+      if (e.status === 401 || e.status === 403 || e.status === 429) throw e;
+    }
+  }
+  const discovered = await discoverGeminiModels(geminiKey);
+  for (const m of discovered.slice(0, 3)) {
+    if (candidates.includes(m)) continue;
+    try {
+      return await runModel(m);
+    } catch (e) {
+      lastErr = e;
+      if (e.status === 401 || e.status === 403 || e.status === 429) throw e;
+    }
+  }
+  throw lastErr || new Error("Gemini Audio failed");
+}
+
+async function transcribeViaGroqWhisper(audioBase64, cleanMime, ext, isoLang, settings) {
+  const groqKey = (settings.groqApiKey || "").trim();
+  if (!groqKey) throw new Error("Groq API key not set");
+  const bytes = base64ToUint8Array(audioBase64);
+  const blob = new Blob([bytes], { type: cleanMime });
+  const form = new FormData();
+  form.append("file", blob, `speech.${ext}`);
+  form.append("model", "whisper-large-v3-turbo");
+  form.append("response_format", "json");
+  form.append("temperature", "0");
+  if (isoLang === "ta" || isoLang === "en") form.append("language", isoLang);
+
+  const res = await fetchTextWithTimeout("https://api.groq.com/openai/v1/audio/transcriptions", {
+    method: "POST",
+    headers: { "Authorization": `Bearer ${groqKey}` },
+    body: form
+  }, 12000);
+  if (res.status === 429) setCooldown("groq", 60000);
+  if (!res.ok) throw new Error(`Groq Whisper ${res.status}: ${res.text.slice(0, 120)}`);
+  const data = JSON.parse(res.text);
+  return { text: cleanWhisperArtifacts(data.text), engine: "Groq Whisper" };
+}
+
+async function handleVoiceTranscribe(audioBase64, mimeType, voiceLang, preferredProvider) {
+  const settings = await getSettings();
+  const cleanMime = (mimeType || "audio/webm").split(";")[0].trim();
+  const ext = cleanMime.includes("mp4") ? "m4a" : (cleanMime.includes("ogg") ? "ogg" : "webm");
+  const isoLang = (voiceLang || settings.voiceLang || "ta-IN").split("-")[0].toLowerCase();
+
+  const geminiKey = (settings.geminiApiKey || "").trim();
+  const groqKey = (settings.groqApiKey || "").trim();
+
+  // Respect switchable order: default is Gemini Audio -> Groq Whisper!
+  const wantGroqFirst = preferredProvider === "groq" || (!preferredProvider && settings.voiceEngine === "groq-first");
+  const order = wantGroqFirst ? ["groq", "gemini"] : ["gemini", "groq"];
+
+  let lastErr = null;
+  for (const prov of order) {
+    if (prov === "gemini" && geminiKey) {
+      try {
+        return await transcribeViaGeminiAudio(audioBase64, cleanMime, isoLang, settings);
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    if (prov === "groq" && groqKey) {
+      try {
+        return await transcribeViaGroqWhisper(audioBase64, cleanMime, ext, isoLang, settings);
+      } catch (e) {
+        lastErr = e;
+      }
     }
   }
 
-  throw new Error("Brave blocks Google Web Speech API. Add a free Groq or Gemini API key in Settings (⚙) for live voice typing!");
+  if (!geminiKey && !groqKey) {
+    throw new Error("No Cloud Voice API key set. Add a free Gemini or Groq API key in Settings (⚙) to use Cloud Voice Fallback.");
+  }
+  throw lastErr || new Error("Voice transcription failed.");
 }
 
 chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
@@ -1467,7 +1531,7 @@ chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
     return true;
   }
   if (req.type === "VOICE_TRANSCRIBE") {
-    handleVoiceTranscribe(req.audioBase64, req.mimeType, req.voiceLang)
+    handleVoiceTranscribe(req.audioBase64, req.mimeType, req.voiceLang, req.preferredProvider)
       .then(data => sendResponse({ ok: true, data }))
       .catch(err => sendResponse({ ok: false, error: err.message }));
     return true;
